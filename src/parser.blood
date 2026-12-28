@@ -1,23 +1,16 @@
 namespace blood_katex
 
 struct Parser {
-    src: str
-    tokens: Vec<Token>
-    idx: u64
+    lex: Lexer
+    cur: Token
 }
 
 priv fn peek_kind(p: Parser) -> TokenKind {
-    if p.idx >= p.tokens.len() {
-        return .Eof
-    }
-    p.tokens[p.idx].kind
+    p.cur.kind
 }
 
 priv fn peek_view(p: Parser) -> view str {
-    if p.idx >= p.tokens.len() {
-        return ""
-    }
-    token_text(p.src, p.tokens[p.idx])
+    token_text(p.lex.src, p.cur)
 }
 
 priv fn peek_text(p: Parser) -> str {
@@ -25,29 +18,22 @@ priv fn peek_text(p: Parser) -> str {
 }
 
 priv fn peek_start(p: Parser) -> u64 {
-    if p.idx >= p.tokens.len() {
-        return p.src.len()
-    }
-    p.tokens[p.idx].start
+    p.cur.start
 }
 
-priv fn advance(mut p: Parser) -> Token {
-    if p.idx >= p.tokens.len() {
-        return Token { kind: .Eof, start: p.src.len(), end: p.src.len() }
-    }
-    let idx = p.idx
-    p.idx = idx + 1
-    p.tokens[idx]
+priv fn bump(mut p: Parser) fails { Error } {
+    p.cur = next_token(mut p.lex)?
 }
 
-priv fn skip_ws(mut p: Parser) {
-    // Whitespace is skipped during tokenization.
+priv fn advance(mut p: Parser) -> Token fails { Error } {
+    let prev = p.cur
+    p.cur = next_token(mut p.lex)?
+    prev
 }
 
-priv fn sync_to_offset(mut p: Parser, offset: u64) {
-    while p.idx < p.tokens.len() && p.tokens[p.idx].start < offset {
-        p.idx += 1
-    }
+priv fn sync_to_offset(mut p: Parser, offset: u64) fails { Error } {
+    p.lex.pos = offset
+    p.cur = next_token(mut p.lex)?
 }
 
 priv fn wrap_nodes(move nodes: Vec<Node>) -> Node {
@@ -68,19 +54,18 @@ priv fn node_limits(node: Node) -> bool {
 }
 
 priv fn read_raw_braced_text(mut p: Parser, cmd_name: str, unescape: bool) -> str fails { Error } {
-    skip_ws(mut p)
     if peek_kind(p) != .LBrace {
         fail make_error("expected '{' after \\$cmd_name", peek_start(p))
     }
     let start = peek_start(p) + 1
-    let n = p.src.len()
+    let n = p.lex.src.len()
     let pos = start
     let depth: u64 = 1
     let buf = std.bytes.Bytes.with_capacity(32)
     while pos < n && depth > 0 {
-        let b = p.src.byte(pos)
+        let b = p.lex.src.byte(pos)
         if b == 92 && pos + 1 < n {
-            let next = p.src.byte(pos + 1)
+            let next = p.lex.src.byte(pos + 1)
             if unescape {
                 if next == 123 || next == 125 || next == 37 || next == 38 || next == 35 || next == 95 || next == 36 {
                     buf.push_byte(next)
@@ -120,22 +105,21 @@ priv fn read_raw_braced_text(mut p: Parser, cmd_name: str, unescape: bool) -> st
     if depth != 0 {
         fail make_error("unclosed '{' in \\$cmd_name", start - 1)
     }
-    sync_to_offset(mut p, pos)
-    buf.to_str() ?? ""
+    sync_to_offset(mut p, pos)?
+    buf.into_str() ?? ""
 }
 
 priv fn read_delim_token(mut p: Parser, cmd_name: str) -> str fails { Error } {
-    skip_ws(mut p)
     let k = peek_kind(p)
     match k {
-        .LParen => { p.idx += 1; "(" },
-        .RParen => { p.idx += 1; ")" },
-        .LBracket => { p.idx += 1; "[" },
-        .RBracket => { p.idx += 1; "]" },
+        .LParen => { bump(mut p)?; "(" },
+        .RParen => { bump(mut p)?; ")" },
+        .LBracket => { bump(mut p)?; "[" },
+        .RBracket => { bump(mut p)?; "]" },
         .Op => {
             let t = peek_text(p)
             if t == "|" || t == "." {
-                p.idx += 1
+                bump(mut p)?
                 t
             } else {
                 fail make_error("invalid delimiter '$t' after \\$cmd_name", peek_start(p))
@@ -144,7 +128,7 @@ priv fn read_delim_token(mut p: Parser, cmd_name: str) -> str fails { Error } {
         .Escape => {
             let t = peek_text(p)
             if t == "{" || t == "}" || t == "|" {
-                p.idx += 1
+                bump(mut p)?
                 if t == "|" { "Vert" } else { t }
             } else {
                 fail make_error("invalid escaped delimiter '\\$t' after \\$cmd_name", peek_start(p))
@@ -153,7 +137,7 @@ priv fn read_delim_token(mut p: Parser, cmd_name: str) -> str fails { Error } {
         .Command => {
             let t = peek_text(p)
             if t == "Vert" || t == "lVert" || t == "rVert" || t == "langle" || t == "rangle" || t == "lfloor" || t == "rfloor" || t == "lceil" || t == "rceil" {
-                p.idx += 1
+                bump(mut p)?
                 t
             } else {
                 fail make_error("invalid delimiter command '\\$t' after \\$cmd_name", peek_start(p))
@@ -190,17 +174,15 @@ priv fn parse_matrix_kind(env_name: str, off: u64) -> MatrixKind fails { Error }
 }
 
 priv fn parse_arg(mut p: Parser) -> Node fails { Error } {
-    skip_ws(mut p)
     let k = peek_kind(p)
     if k == .LBrace {
         let off = peek_start(p)
-        p.idx += 1
+        bump(mut p)?
         let body = parse_seq(mut p, false, false, false, false)?
-        skip_ws(mut p)
         if peek_kind(p) != .RBrace {
             fail make_error("unclosed '{'", off)
         }
-        p.idx += 1
+        bump(mut p)?
         return body
     }
     if k == .Eof {
@@ -208,20 +190,19 @@ priv fn parse_arg(mut p: Parser) -> Node fails { Error } {
     }
     // Single-digit argument (supports \frac12, \tfrac34, x^2, a_0)
     if k == .Number {
-        let tok = advance(mut p)
+        let tok = p.cur
         if tok.end - tok.start > 1 {
-            let first: view str = p.src[tok.start..tok.start + 1]
+            let first: view str = p.lex.src[tok.start..tok.start + 1]
             let f = first.to_owned()
-            p.idx -= 1
-            let idx = p.idx
-            p.tokens[idx] = Token {
+            p.cur = Token {
                 kind: .Number,
                 start: tok.start + 1,
                 end: tok.end,
             }
             return .Number(f)
         }
-        return .Number(token_text(p.src, tok).to_owned())
+        bump(mut p)?
+        return .Number(token_text(p.lex.src, tok).to_owned())
     }
     parse_primary(mut p)?
 }
@@ -233,20 +214,19 @@ priv fn parse_scripted(mut p: Parser) -> Node fails { Error } {
     let sup: Option<Box<Node>> = .None
     let has_script = false
     loop {
-        skip_ws(mut p)
         let k = peek_kind(p)
         if k == .Underscore {
             if sub.is_some() {
                 fail make_error("duplicate subscript", peek_start(p))
             }
-            p.idx += 1
+            bump(mut p)?
             sub = .Some(Box.new(parse_arg(mut p)?))
             has_script = true
         } else if k == .Caret {
             if sup.is_some() {
                 fail make_error("duplicate superscript", peek_start(p))
             }
-            p.idx += 1
+            bump(mut p)?
             sup = .Some(Box.new(parse_arg(mut p)?))
             has_script = true
         } else {
@@ -279,15 +259,13 @@ priv fn parse_env(mut p: Parser) -> Node fails { Error } {
     let row_has_content = false
 
     loop {
-        skip_ws(mut p)
         // Check for \hline at start of row
         while peek_kind(p) == .Command && peek_view(p) == "hline" {
-            p.idx += 1
+            bump(mut p)?
             if rows.len() > 0 {
                 let last = rows.len() - 1
                 rows[last].hline_after = true
             }
-            skip_ws(mut p)
         }
 
         let k = peek_kind(p)
@@ -295,7 +273,7 @@ priv fn parse_env(mut p: Parser) -> Node fails { Error } {
             if cur_cells.len() > 0 || row_has_content {
                 rows.push(TableRow { cells: move cur_cells, hline_after: false })
             }
-            p.idx += 1
+            bump(mut p)?
             let end_name = read_raw_braced_text(mut p, "end", false)?
             if end_name != env_name {
                 fail make_error("mismatched \\end{$end_name}, expected \\end{$env_name}", start_off)
@@ -312,13 +290,12 @@ priv fn parse_env(mut p: Parser) -> Node fails { Error } {
         }
         cur_cells.push(move cell)
 
-        skip_ws(mut p)
         let sep = peek_kind(p)
         if sep == .Amp {
-            p.idx += 1
+            bump(mut p)?
             row_has_content = true
         } else if sep == .Escape && peek_view(p) == "\\" {
-            p.idx += 1
+            bump(mut p)?
             rows.push(TableRow { cells: move cur_cells, hline_after: false })
             cur_cells = []
             row_has_content = false
@@ -331,11 +308,10 @@ priv fn parse_env(mut p: Parser) -> Node fails { Error } {
 }
 
 priv fn parse_sqrt(mut p: Parser) -> Node fails { Error } {
-    skip_ws(mut p)
     let index: Option<Box<Node>> = .None
     if peek_kind(p) == .LBracket {
         let off = peek_start(p)
-        p.idx += 1
+        bump(mut p)?
         let idx_node = parse_seq_until_rbracket(mut p, off)?
         index = .Some(Box.new(move idx_node))
     }
@@ -346,10 +322,9 @@ priv fn parse_sqrt(mut p: Parser) -> Node fails { Error } {
 priv fn parse_seq_until_rbracket(mut p: Parser, open_off: u64) -> Node fails { Error } {
     let items: Vec<Node> = []
     loop {
-        skip_ws(mut p)
         let k = peek_kind(p)
         if k == .RBracket {
-            p.idx += 1
+            bump(mut p)?
             return wrap_nodes(move items)
         }
         if k == .Eof {
@@ -442,11 +417,10 @@ priv fn parse_command(mut p: Parser, cmd: view str, cmd_off: u64) -> Node fails 
     if cmd == "left" {
         let left_d = read_delim_token(mut p, "left")?
         let body = parse_seq(mut p, true, false, false, false)?
-        skip_ws(mut p)
         if !(peek_kind(p) == .Command && peek_view(p) == "right") {
             fail make_error("missing \\right for \\left", cmd_off)
         }
-        p.idx += 1
+        bump(mut p)?
         let right_d = read_delim_token(mut p, "right")?
         return .Delim { left: map_delim(left_d), right: map_delim(right_d), body: Box.new(move body) }
     }
@@ -480,10 +454,9 @@ priv fn parse_command(mut p: Parser, cmd: view str, cmd_off: u64) -> Node fails 
     }
     if cmd == "underbrace" {
         let body = parse_arg(mut p)?
-        skip_ws(mut p)
         let label: Option<Box<Node>> = .None
         if peek_kind(p) == .Underscore {
-            p.idx += 1
+            bump(mut p)?
             label = .Some(Box.new(parse_arg(mut p)?))
         }
         return .Underbrace { body: Box.new(move body), label: move label }
@@ -557,43 +530,41 @@ priv fn op_class_for(t: str) -> OpClass {
 }
 
 priv fn parse_primary(mut p: Parser) -> Node fails { Error } {
-    skip_ws(mut p)
     let k = peek_kind(p)
     let off = peek_start(p)
     match k {
         .LBrace => {
-            p.idx += 1
+            bump(mut p)?
             let body = parse_seq(mut p, false, false, false, false)?
-            skip_ws(mut p)
             if peek_kind(p) != .RBrace {
                 fail make_error("unclosed '{'", off)
             }
-            p.idx += 1
+            bump(mut p)?
             body
         },
         .Command => {
-            let tok = advance(mut p)
-            parse_command(mut p, token_text(p.src, tok), off)?
+            let tok = advance(mut p)?
+            parse_command(mut p, token_text(p.lex.src, tok), off)?
         },
         .Escape => {
-            let tok = advance(mut p)
-            parse_escape(token_text(p.src, tok), off)?
+            let tok = advance(mut p)?
+            parse_escape(token_text(p.lex.src, tok), off)?
         },
         .Number => {
-            let tok = advance(mut p)
-            .Number(token_text(p.src, tok).to_owned())
+            let tok = advance(mut p)?
+            .Number(token_text(p.lex.src, tok).to_owned())
         },
         .Ident => {
-            let tok = advance(mut p)
-            .Ident(token_text(p.src, tok).to_owned())
+            let tok = advance(mut p)?
+            .Ident(token_text(p.lex.src, tok).to_owned())
         },
-        .LParen => { p.idx += 1; .Op { text: "(", cls: .Open, limits: false } },
-        .RParen => { p.idx += 1; .Op { text: ")", cls: .Close, limits: false } },
-        .LBracket => { p.idx += 1; .Op { text: "[", cls: .Open, limits: false } },
-        .RBracket => { p.idx += 1; .Op { text: "]", cls: .Close, limits: false } },
+        .LParen => { bump(mut p)?; .Op { text: "(", cls: .Open, limits: false } },
+        .RParen => { bump(mut p)?; .Op { text: ")", cls: .Close, limits: false } },
+        .LBracket => { bump(mut p)?; .Op { text: "[", cls: .Open, limits: false } },
+        .RBracket => { bump(mut p)?; .Op { text: "]", cls: .Close, limits: false } },
         .Op => {
-            let tok = advance(mut p)
-            let t = token_text(p.src, tok).to_owned()
+            let tok = advance(mut p)?
+            let t = token_text(p.lex.src, tok).to_owned()
             let cls = op_class_for(t)
             .Op { text: move t, cls: cls, limits: false }
         },
@@ -601,7 +572,7 @@ priv fn parse_primary(mut p: Parser) -> Node fails { Error } {
         .Underscore => fail make_error("unexpected '_' without base", off),
         .RBrace => fail make_error("unexpected '}'", off),
         .Amp => fail make_error("unexpected '&' outside environment", off),
-        .Whitespace => { p.idx += 1; .Empty },
+        .Whitespace => { bump(mut p)?; .Empty },
         .Eof => fail make_error("unexpected end of input", off),
     }
 }
@@ -629,13 +600,12 @@ priv fn should_stop(p: Parser, stop_right: bool, stop_end: bool, stop_amp: bool,
 priv fn parse_seq(mut p: Parser, stop_right: bool, stop_end: bool, stop_amp: bool, stop_row: bool) -> Node fails { Error } {
     let items: Vec<Node> = []
     loop {
-        skip_ws(mut p)
         if should_stop(p, stop_right, stop_end, stop_amp, stop_row) {
             break
         }
         // Handle legacy \rm switch: applies Roman font to the rest of the current group.
         if peek_kind(p) == .Command && peek_view(p) == "rm" {
-            p.idx += 1
+            bump(mut p)?
             let rest = parse_seq(mut p, stop_right, stop_end, stop_amp, stop_row)?
             items.push(.Font { style: .Roman, body: Box.new(move rest) })
             break
@@ -647,10 +617,10 @@ priv fn parse_seq(mut p: Parser, stop_right: bool, stop_end: bool, stop_amp: boo
 
 /// Parse a LaTeX math expression into a backend-independent AST.
 pub fn parse(tex: str) -> Node fails { Error } {
-    let tokens = tokenize(tex)?
-    let p = Parser { src: tex.clone(), tokens: move tokens, idx: 0 }
+    let lex = lexer_new(tex)
+    let first = next_token(mut lex)?
+    let p = Parser { lex: move lex, cur: first }
     let root = parse_seq(mut p, false, false, false, false)?
-    skip_ws(mut p)
     let k = peek_kind(p)
     if k == .RBrace {
         fail make_error("unmatched '}'", peek_start(p))
