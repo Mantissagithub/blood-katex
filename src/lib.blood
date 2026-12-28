@@ -1,0 +1,17 @@
+namespace blood_katex
+
+/// Parse and render a LaTeX math expression to MathML Core.
+pub fn render(tex: str, display: bool) -> str fails { Error } {
+    let ast = parse(tex)?
+    render_mathml(ast, display)
+}
+
+/// Parse and render an inline LaTeX math expression to MathML Core.
+pub fn render_inline(tex: str) -> str fails { Error } {
+    render(tex, false)?
+}
+
+/// Parse and render a display LaTeX math expression to MathML Core.
+pub fn render_display(tex: str) -> str fails { Error } {
+    render(tex, true)?
+}

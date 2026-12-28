@@ -1,0 +1,668 @@
+namespace blood_katex
+
+struct Parser {
+    src: str
+    tokens: Vec<Token>
+    idx: u64
+}
+
+priv fn peek_kind(p: Parser) -> TokenKind {
+    if p.idx >= p.tokens.len() {
+        return .Eof
+    }
+    p.tokens[p.idx].kind
+}
+
+priv fn peek_text(p: Parser) -> str {
+    if p.idx >= p.tokens.len() {
+        return ""
+    }
+    p.tokens[p.idx].text.clone()
+}
+
+priv fn peek_start(p: Parser) -> u64 {
+    if p.idx >= p.tokens.len() {
+        return p.src.len()
+    }
+    p.tokens[p.idx].start
+}
+
+priv fn advance(mut p: Parser) -> Token {
+    if p.idx >= p.tokens.len() {
+        return Token { kind: .Eof, text: "", start: p.src.len(), end: p.src.len() }
+    }
+    let idx = p.idx
+    p.idx = idx + 1
+    Token {
+        kind: p.tokens[idx].kind,
+        text: p.tokens[idx].text.clone(),
+        start: p.tokens[idx].start,
+        end: p.tokens[idx].end,
+    }
+}
+
+priv fn skip_ws(mut p: Parser) {
+    while peek_kind(p) == .Whitespace {
+        p.idx += 1
+    }
+}
+
+priv fn sync_to_offset(mut p: Parser, offset: u64) {
+    while p.idx < p.tokens.len() && p.tokens[p.idx].start < offset {
+        p.idx += 1
+    }
+}
+
+priv fn wrap_nodes(move nodes: Vec<Node>) -> Node {
+    if nodes.len() == 0 {
+        return .Empty
+    }
+    if nodes.len() == 1 {
+        return nodes.pop() ?? .Empty
+    }
+    .Group(move nodes)
+}
+
+priv fn node_limits(node: Node) -> bool {
+    match node {
+        .Op { limits, .. } => limits,
+        _ => false,
+    }
+}
+
+priv fn read_raw_braced_text(mut p: Parser, cmd_name: str, unescape: bool) -> str fails { Error } {
+    skip_ws(mut p)
+    if peek_kind(p) != .LBrace {
+        fail make_error("expected '{' after \\$cmd_name", peek_start(p))
+    }
+    let start = peek_start(p) + 1
+    let n = p.src.len()
+    let pos = start
+    let depth: u64 = 1
+    let buf = std.bytes.Bytes.with_capacity(32)
+    while pos < n && depth > 0 {
+        let b = p.src.byte(pos)
+        if b == 92 && pos + 1 < n {
+            let next = p.src.byte(pos + 1)
+            if unescape {
+                if next == 123 || next == 125 || next == 37 || next == 38 || next == 35 || next == 95 || next == 36 {
+                    buf.push_byte(next)
+                } else if next == 32 || next == 44 || next == 59 {
+                    buf.push_byte(32)
+                } else if next == 33 {
+                    // \! ignored inside text
+                } else if next == 92 {
+                    buf.push_byte(10)
+                } else {
+                    buf.push_byte(92)
+                    buf.push_byte(next)
+                }
+            } else {
+                buf.push_byte(92)
+                buf.push_byte(next)
+            }
+            pos += 2
+        } else if b == 123 {
+            depth += 1
+            buf.push_byte(b)
+            pos += 1
+        } else if b == 125 {
+            depth -= 1
+            if depth > 0 {
+                buf.push_byte(b)
+            }
+            pos += 1
+        } else if b == 10 || b == 13 || b == 9 {
+            buf.push_byte(32)
+            pos += 1
+        } else {
+            buf.push_byte(b)
+            pos += 1
+        }
+    }
+    if depth != 0 {
+        fail make_error("unclosed '{' in \\$cmd_name", start - 1)
+    }
+    sync_to_offset(mut p, pos)
+    buf.to_str() ?? ""
+}
+
+priv fn read_delim_token(mut p: Parser, cmd_name: str) -> str fails { Error } {
+    skip_ws(mut p)
+    let k = peek_kind(p)
+    match k {
+        .LParen => { p.idx += 1; "(" },
+        .RParen => { p.idx += 1; ")" },
+        .LBracket => { p.idx += 1; "[" },
+        .RBracket => { p.idx += 1; "]" },
+        .Op => {
+            let t = peek_text(p)
+            if t == "|" || t == "." {
+                p.idx += 1
+                t
+            } else {
+                fail make_error("invalid delimiter '$t' after \\$cmd_name", peek_start(p))
+            }
+        },
+        .Escape => {
+            let t = peek_text(p)
+            if t == "{" || t == "}" || t == "|" {
+                p.idx += 1
+                if t == "|" { "Vert" } else { t }
+            } else {
+                fail make_error("invalid escaped delimiter '\\$t' after \\$cmd_name", peek_start(p))
+            }
+        },
+        .Command => {
+            let t = peek_text(p)
+            if t == "Vert" || t == "lVert" || t == "rVert" || t == "langle" || t == "rangle" || t == "lfloor" || t == "rfloor" || t == "lceil" || t == "rceil" {
+                p.idx += 1
+                t
+            } else {
+                fail make_error("invalid delimiter command '\\$t' after \\$cmd_name", peek_start(p))
+            }
+        },
+        _ => fail make_error("expected delimiter after \\$cmd_name", peek_start(p)),
+    }
+}
+
+priv fn parse_col_aligns(spec: str) -> Vec<ColAlign> {
+    let out: Vec<ColAlign> = []
+    for i in 0..spec.len() {
+        let b = spec.byte(i)
+        if b == 108 {
+            out.push(.Left)
+        } else if b == 99 {
+            out.push(.Center)
+        } else if b == 114 {
+            out.push(.Right)
+        }
+    }
+    out
+}
+
+priv fn parse_matrix_kind(env_name: str, off: u64) -> MatrixKind fails { Error } {
+    match env_name {
+        "pmatrix" => .PMatrix,
+        "bmatrix" => .BMatrix,
+        "cases" => .Cases,
+        "aligned" => .Aligned,
+        "array" => .Plain,
+        _ => fail make_error("unknown environment '$env_name'", off),
+    }
+}
+
+priv fn parse_arg(mut p: Parser) -> Node fails { Error } {
+    skip_ws(mut p)
+    let k = peek_kind(p)
+    if k == .LBrace {
+        let off = peek_start(p)
+        p.idx += 1
+        let body = parse_seq(mut p, false, false, false, false)?
+        skip_ws(mut p)
+        if peek_kind(p) != .RBrace {
+            fail make_error("unclosed '{'", off)
+        }
+        p.idx += 1
+        return body
+    }
+    if k == .Eof {
+        fail make_error("unexpected end of input while reading argument", peek_start(p))
+    }
+    // Single-digit argument (supports \frac12, \tfrac34, x^2, a_0)
+    if k == .Number {
+        let tok = advance(mut p)
+        if tok.text.len() > 1 {
+            let first: view str = tok.text[0..1]
+            let rest: view str = tok.text[1..tok.text.len()]
+            let f = first.to_owned()
+            let r = rest.to_owned()
+            // Rewind and mutate token in place conceptually via splitting:
+            // store remainder by shifting idx back and updating current token text
+            p.idx -= 1
+            let idx = p.idx
+            p.tokens[idx] = Token {
+                kind: .Number,
+                text: r,
+                start: tok.start + 1,
+                end: tok.end,
+            }
+            return .Number(f)
+        }
+        return .Number(tok.text)
+    }
+    parse_primary(mut p)?
+}
+
+priv fn parse_scripted(mut p: Parser) -> Node fails { Error } {
+    let base = parse_primary(mut p)?
+    let lim = node_limits(base)
+    let sub: Option<Box<Node>> = .None
+    let sup: Option<Box<Node>> = .None
+    let has_script = false
+    loop {
+        skip_ws(mut p)
+        let k = peek_kind(p)
+        if k == .Underscore {
+            if sub.is_some() {
+                fail make_error("duplicate subscript", peek_start(p))
+            }
+            p.idx += 1
+            sub = .Some(Box.new(parse_arg(mut p)?))
+            has_script = true
+        } else if k == .Caret {
+            if sup.is_some() {
+                fail make_error("duplicate superscript", peek_start(p))
+            }
+            p.idx += 1
+            sup = .Some(Box.new(parse_arg(mut p)?))
+            has_script = true
+        } else {
+            break
+        }
+    }
+    if has_script {
+        return .Script {
+            base: Box.new(move base),
+            sub: move sub,
+            sup: move sup,
+            limits: lim,
+        }
+    }
+    base
+}
+
+priv fn parse_env(mut p: Parser) -> Node fails { Error } {
+    let start_off = peek_start(p)
+    let env_name = read_raw_braced_text(mut p, "begin", false)?
+    let kind = parse_matrix_kind(env_name, start_off)?
+    let aligns: Vec<ColAlign> = []
+    if kind == .Plain {
+        let spec = read_raw_braced_text(mut p, "begin{array}", false)?
+        aligns = parse_col_aligns(spec)
+    }
+
+    let rows: Vec<TableRow> = []
+    let cur_cells: Vec<Node> = []
+    let row_has_content = false
+
+    loop {
+        skip_ws(mut p)
+        // Check for \hline at start of row
+        while peek_kind(p) == .Command && peek_text(p) == "hline" {
+            p.idx += 1
+            if rows.len() > 0 {
+                let last = rows.len() - 1
+                rows[last].hline_after = true
+            }
+            skip_ws(mut p)
+        }
+
+        let k = peek_kind(p)
+        if k == .Command && peek_text(p) == "end" {
+            if cur_cells.len() > 0 || row_has_content {
+                rows.push(TableRow { cells: move cur_cells, hline_after: false })
+            }
+            p.idx += 1
+            let end_name = read_raw_braced_text(mut p, "end", false)?
+            if end_name != env_name {
+                fail make_error("mismatched \\end{$end_name}, expected \\end{$env_name}", start_off)
+            }
+            return .Matrix { kind: kind, aligns: move aligns, rows: move rows }
+        }
+        if k == .Eof {
+            fail make_error("unclosed environment '$env_name'", start_off)
+        }
+
+        let cell = parse_seq(mut p, false, true, true, true)?
+        if !(cell is .Empty) {
+            row_has_content = true
+        }
+        cur_cells.push(move cell)
+
+        skip_ws(mut p)
+        let sep = peek_kind(p)
+        if sep == .Amp {
+            p.idx += 1
+            row_has_content = true
+        } else if sep == .Escape && peek_text(p) == "\\" {
+            p.idx += 1
+            rows.push(TableRow { cells: move cur_cells, hline_after: false })
+            cur_cells = []
+            row_has_content = false
+        } else if sep == .Command && peek_text(p) == "end" {
+            // Next loop iteration closes the environment
+        } else {
+            fail make_error("unexpected token in environment '$env_name'", peek_start(p))
+        }
+    }
+}
+
+priv fn parse_sqrt(mut p: Parser) -> Node fails { Error } {
+    skip_ws(mut p)
+    let index: Option<Box<Node>> = .None
+    if peek_kind(p) == .LBracket {
+        let off = peek_start(p)
+        p.idx += 1
+        let idx_node = parse_seq_until_rbracket(mut p, off)?
+        index = .Some(Box.new(move idx_node))
+    }
+    let radicand = parse_arg(mut p)?
+    .Sqrt { index: move index, radicand: Box.new(move radicand) }
+}
+
+priv fn parse_seq_until_rbracket(mut p: Parser, open_off: u64) -> Node fails { Error } {
+    let items: Vec<Node> = []
+    loop {
+        skip_ws(mut p)
+        let k = peek_kind(p)
+        if k == .RBracket {
+            p.idx += 1
+            return wrap_nodes(move items)
+        }
+        if k == .Eof {
+            fail make_error("unclosed '[' in optional argument", open_off)
+        }
+        items.push(parse_scripted(mut p)?)
+    }
+}
+
+priv fn strip_operatorname_text(raw: str) -> str {
+    let n = raw.len()
+    let out = std.bytes.Bytes.with_capacity(n)
+    let i: u64 = 0
+    while i < n {
+        let rest: view str = raw[i..n]
+        if rest.starts_with(r"\text{") {
+            i += 6
+            while i < n && raw.byte(i) != 125 {
+                out.push_byte(raw.byte(i))
+                i += 1
+            }
+            if i < n && raw.byte(i) == 125 {
+                i += 1
+            }
+        } else if rest.starts_with(r"\mathrm{") {
+            i += 8
+            while i < n && raw.byte(i) != 125 {
+                out.push_byte(raw.byte(i))
+                i += 1
+            }
+            if i < n && raw.byte(i) == 125 {
+                i += 1
+            }
+        } else {
+            out.push_byte(raw.byte(i))
+            i += 1
+        }
+    }
+    out.to_str() ?? raw.clone()
+}
+
+priv fn parse_accent_cmd(cmd: str) -> Option<AccentKind> {
+    match cmd {
+        "hat" => .Some(.Hat),
+        "widehat" => .Some(.WideHat),
+        "tilde" => .Some(.Tilde),
+        "widetilde" => .Some(.WideTilde),
+        "bar" => .Some(.Bar),
+        "overline" => .Some(.OverLine),
+        "dot" => .Some(.Dot),
+        _ => .None,
+    }
+}
+
+priv fn parse_font_cmd(cmd: str) -> Option<FontStyle> {
+    match cmd {
+        "mathrm" => .Some(.Roman),
+        "mathbf" => .Some(.Bold),
+        "mathbb" => .Some(.DoubleStruck),
+        "mathcal" => .Some(.Calligraphic),
+        _ => .None,
+    }
+}
+
+priv fn parse_space_cmd(cmd: str) -> Option<SpaceKind> {
+    match cmd {
+        "quad" => .Some(.Quad),
+        "qquad" => .Some(.QQuad),
+        _ => .None,
+    }
+}
+
+priv fn parse_command(mut p: Parser, cmd: str, cmd_off: u64) -> Node fails { Error } {
+    // Fractions
+    if cmd == "frac" || cmd == "tfrac" || cmd == "dfrac" {
+        let style: FracStyle = if cmd == "tfrac" { .Text } else if cmd == "dfrac" { .Display } else { .Default }
+        let num = parse_arg(mut p)?
+        let den = parse_arg(mut p)?
+        return .Frac { num: Box.new(move num), den: Box.new(move den), style: style }
+    }
+    // Radicals
+    if cmd == "sqrt" {
+        return parse_sqrt(mut p)?
+    }
+    // Environments
+    if cmd == "begin" {
+        return parse_env(mut p)?
+    }
+    // Stretchy delimiters
+    if cmd == "left" {
+        let left_d = read_delim_token(mut p, "left")?
+        let body = parse_seq(mut p, true, false, false, false)?
+        skip_ws(mut p)
+        if !(peek_kind(p) == .Command && peek_text(p) == "right") {
+            fail make_error("missing \\right for \\left", cmd_off)
+        }
+        p.idx += 1
+        let right_d = read_delim_token(mut p, "right")?
+        return .Delim { left: map_delim(left_d), right: map_delim(right_d), body: Box.new(move body) }
+    }
+    if cmd == "middle" {
+        let d = read_delim_token(mut p, "middle")?
+        return .Middle(map_delim(d))
+    }
+    // Manual delimiter sizing
+    if cmd == "big" || cmd == "Big" || cmd == "bigg" || cmd == "Bigg" {
+        let d = read_delim_token(mut p, cmd)?
+        return .SizedDelim { size: cmd.clone(), delim: map_delim(d) }
+    }
+    // Raw text / operatorname commands
+    if cmd == "text" {
+        let t = read_raw_braced_text(mut p, "text", true)?
+        return .Text(t)
+    }
+    if cmd == "texttt" {
+        let t = read_raw_braced_text(mut p, "texttt", true)?
+        return .Font { style: .Monospace, body: Box.new(.Text(t)) }
+    }
+    if cmd == "operatorname" {
+        let t = read_raw_braced_text(mut p, "operatorname", true)?
+        return .OperatorName(strip_operatorname_text(t))
+    }
+    // Boxed / Underbrace / MathBin
+    if cmd == "boxed" {
+        let body = parse_arg(mut p)?
+        return .Boxed(Box.new(move body))
+    }
+    if cmd == "underbrace" {
+        let body = parse_arg(mut p)?
+        skip_ws(mut p)
+        let label: Option<Box<Node>> = .None
+        if peek_kind(p) == .Underscore {
+            p.idx += 1
+            label = .Some(Box.new(parse_arg(mut p)?))
+        }
+        return .Underbrace { body: Box.new(move body), label: move label }
+    }
+    if cmd == "mathbin" {
+        let body = parse_arg(mut p)?
+        return .MathBin(Box.new(move body))
+    }
+    // Accents
+    if parse_accent_cmd(cmd) is .Some(kind) {
+        let body = parse_arg(mut p)?
+        return .Accent { kind: kind, body: Box.new(move body) }
+    }
+    // Font commands
+    if parse_font_cmd(cmd) is .Some(style) {
+        let body = parse_arg(mut p)?
+        return .Font { style: style, body: Box.new(move body) }
+    }
+    // Spacing
+    if parse_space_cmd(cmd) is .Some(sp) {
+        return .Space(sp)
+    }
+    // Symbols table
+    if lookup_symbol(cmd) is .Some(info) {
+        if info.is_ident {
+            return .Ident(info.text)
+        }
+        return .Op { text: info.text, cls: info.cls, limits: info.limits }
+    }
+    fail make_error("unknown command '\\$cmd'", cmd_off)
+}
+
+priv fn parse_escape(esc: str, off: u64) -> Node fails { Error } {
+    match esc {
+        "," => .Space(.Thin),
+        ";" => .Space(.Medium),
+        "!" => .Space(.Negative),
+        " " => .Space(.Normal),
+        "\n" => .Space(.Normal),
+        "{" => .Op { text: "{", cls: .Open, limits: false },
+        "}" => .Op { text: "}", cls: .Close, limits: false },
+        "|" => .Op { text: "‖", cls: .Ord, limits: false },
+        "%" => .Op { text: "%", cls: .Ord, limits: false },
+        "&" => .Op { text: "&", cls: .Ord, limits: false },
+        "#" => .Op { text: "#", cls: .Ord, limits: false },
+        "_" => .Op { text: "_", cls: .Ord, limits: false },
+        "$" => .Op { text: "$", cls: .Ord, limits: false },
+        _ => fail make_error("unknown escape '\\$esc'", off),
+    }
+}
+
+priv fn op_class_for(t: str) -> OpClass {
+    match t {
+        "+" => .Bin,
+        "-" => .Bin,
+        "*" => .Bin,
+        "/" => .Bin,
+        "=" => .Rel,
+        "<" => .Rel,
+        ">" => .Rel,
+        "," => .Punct,
+        ";" => .Punct,
+        ":" => .Punct,
+        "." => .Ord,
+        "[" => .Open,
+        "]" => .Close,
+        "(" => .Open,
+        ")" => .Close,
+        _ => .Ord,
+    }
+}
+
+priv fn parse_primary(mut p: Parser) -> Node fails { Error } {
+    skip_ws(mut p)
+    let k = peek_kind(p)
+    let off = peek_start(p)
+    match k {
+        .LBrace => {
+            p.idx += 1
+            let body = parse_seq(mut p, false, false, false, false)?
+            skip_ws(mut p)
+            if peek_kind(p) != .RBrace {
+                fail make_error("unclosed '{'", off)
+            }
+            p.idx += 1
+            body
+        },
+        .Command => {
+            let tok = advance(mut p)
+            parse_command(mut p, tok.text, off)?
+        },
+        .Escape => {
+            let tok = advance(mut p)
+            parse_escape(tok.text, off)?
+        },
+        .Number => {
+            let tok = advance(mut p)
+            .Number(tok.text)
+        },
+        .Ident => {
+            let tok = advance(mut p)
+            .Ident(tok.text)
+        },
+        .LParen => { p.idx += 1; .Op { text: "(", cls: .Open, limits: false } },
+        .RParen => { p.idx += 1; .Op { text: ")", cls: .Close, limits: false } },
+        .LBracket => { p.idx += 1; .Op { text: "[", cls: .Open, limits: false } },
+        .RBracket => { p.idx += 1; .Op { text: "]", cls: .Close, limits: false } },
+        .Op => {
+            let tok = advance(mut p)
+            let cls = op_class_for(tok.text)
+            .Op { text: tok.text, cls: cls, limits: false }
+        },
+        .Caret => fail make_error("unexpected '^' without base", off),
+        .Underscore => fail make_error("unexpected '_' without base", off),
+        .RBrace => fail make_error("unexpected '}'", off),
+        .Amp => fail make_error("unexpected '&' outside environment", off),
+        .Whitespace => { p.idx += 1; .Empty },
+        .Eof => fail make_error("unexpected end of input", off),
+    }
+}
+
+priv fn should_stop(p: Parser, stop_right: bool, stop_end: bool, stop_amp: bool, stop_row: bool) -> bool {
+    let k = peek_kind(p)
+    if k == .Eof || k == .RBrace {
+        return true
+    }
+    if stop_amp && k == .Amp {
+        return true
+    }
+    if stop_row && k == .Escape && peek_text(p) == "\\" {
+        return true
+    }
+    if stop_right && k == .Command && peek_text(p) == "right" {
+        return true
+    }
+    if stop_end && k == .Command && peek_text(p) == "end" {
+        return true
+    }
+    false
+}
+
+priv fn parse_seq(mut p: Parser, stop_right: bool, stop_end: bool, stop_amp: bool, stop_row: bool) -> Node fails { Error } {
+    let items: Vec<Node> = []
+    loop {
+        skip_ws(mut p)
+        if should_stop(p, stop_right, stop_end, stop_amp, stop_row) {
+            break
+        }
+        // Handle legacy \rm switch: applies Roman font to the rest of the current group.
+        if peek_kind(p) == .Command && peek_text(p) == "rm" {
+            p.idx += 1
+            let rest = parse_seq(mut p, stop_right, stop_end, stop_amp, stop_row)?
+            items.push(.Font { style: .Roman, body: Box.new(move rest) })
+            break
+        }
+        items.push(parse_scripted(mut p)?)
+    }
+    wrap_nodes(move items)
+}
+
+/// Parse a LaTeX math expression into a backend-independent AST.
+pub fn parse(tex: str) -> Node fails { Error } {
+    let tokens = tokenize(tex)?
+    let p = Parser { src: tex.clone(), tokens: move tokens, idx: 0 }
+    let root = parse_seq(mut p, false, false, false, false)?
+    skip_ws(mut p)
+    let k = peek_kind(p)
+    if k == .RBrace {
+        fail make_error("unmatched '}'", peek_start(p))
+    }
+    if k != .Eof {
+        fail make_error("unexpected trailing token '${peek_text(p)}'", peek_start(p))
+    }
+    root
+}

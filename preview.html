@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>blood-katex preview (30 equations)</title>
+  <link rel="stylesheet" href="assets/bkatex.css" />
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      background: #0d0f14;
+      color: #e6e8ee;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+    h1 { font-size: 1.4rem; margin: 0 0 0.35rem; letter-spacing: -0.02em; }
+    .subtitle { color: #9aa2b2; font-size: 0.9rem; margin: 0 0 1.75rem; }
+    .card {
+      background: #141821;
+      border: 1px solid #242a38;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.78rem;
+      color: #9aa2b2;
+      margin-bottom: 0.65rem;
+    }
+    .src { font-family: ui-monospace, Menlo, monospace; opacity: 0.85; }
+    .math-wrap { padding: 0.35rem 0; overflow-x: auto; }
+    details { margin-top: 0.65rem; }
+    summary { cursor: pointer; font-size: 0.78rem; color: #7c879c; }
+    pre {
+      background: #0d0f14;
+      border: 1px solid #242a38;
+      border-radius: 6px;
+      padding: 0.65rem;
+      overflow-x: auto;
+      font-size: 0.78rem;
+      color: #c7cedb;
+      margin: 0.45rem 0 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>blood-katex MathML Core Preview</h1>
+  <p class="subtitle">30 real equations rendered by <code>blood-katex</code> (Blood 0.0.26) &middot; 2224/2227 corpus equations pass with well-formed MathML XML.</p>
+    <section class="card">
+      <div class="meta"><span>#1 &middot; Fractions &amp; Roots</span><span class="src">src/data/blogs/kibitzer.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mo lspace="0" rspace="0.167em">Attention</mo><mo>(</mo><mi>X</mi><mo>)</mo><mo>=</mo><mo lspace="0" rspace="0.167em">softmax</mo><mrow><mo stretchy="true" fence="true">(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mo>⊤</mo></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo stretchy="true" fence="true">)</mo></mrow><mi>V</mi><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\operatorname{Attention}(X)
+= \operatorname{softmax}
+\left(
+\frac{QK^\top}{\sqrt{d_k}} \right)V.</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#2 &middot; Fractions &amp; Roots</span><span class="src">src/data/blogs/kibitzer.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><mo>(</mo><msub><mi>q</mi><mi>i</mi></msub><mo>+</mo><msup><mi>Q</mi><msub><mi>Δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></msup><mo>)</mo><mo>(</mo><msub><mi>k</mi><mi>j</mi></msub><mo>+</mo><msup><mi>K</mi><msub><mi>Δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></msup><msup><mo>)</mo><mo>⊤</mo></msup></mrow><msqrt><msub><mi>d</mi><mi>h</mi></msub></msqrt></mfrac><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>e_{ij} = \frac{(q_i + Q^{\Delta_{ij}})(k_j + K^{\Delta_{ij}})^\top}{\sqrt{d_h}}.</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#3 &middot; Fractions &amp; Roots</span><span class="src">src/data/blogs/kibitzer.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mo lspace="0" rspace="0.167em">TemporalAttention</mo><mo>(</mo><mi>H</mi><mo>)</mo><mo>=</mo><mo lspace="0" rspace="0.167em">softmax</mo><mrow><mo stretchy="true" fence="true">(</mo><mrow><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mo>⊤</mo></msup></mrow><msqrt><msub><mi>d</mi><mi>h</mi></msub></msqrt></mfrac><mo>+</mo><mi>M</mi></mrow><mo stretchy="true" fence="true">)</mo></mrow><mi>V</mi><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\operatorname{TemporalAttention}(H)
+=
+\operatorname{softmax}
+\left(
+\frac{QK^\top}{\sqrt{d_h}} + M
+\right)V.</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#4 &middot; Sums &amp; Products</span><span class="src">src/data/blogs/crn_credit_assignment.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mover accent="true"><mi>A</mi><mo>ˆ</mo></mover><mi>i</mi></msub><mo>=</mo><msub><mi>R</mi><mi>i</mi></msub><mo>-</mo><mfrac><mn>1</mn><mrow><mi>K</mi><mo>-</mo><mn>1</mn></mrow></mfrac><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>R</mi><mi>j</mi></msub></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\hat{A}_i = R_i - \frac{1}{K-1}\sum_{j \neq i} R_j</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#5 &middot; Sums &amp; Products</span><span class="src">src/data/blogs/kibitzer.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>p</mi><mo>=</mo><mfrac><mn>1</mn><mn>64</mn></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mn>64</mn></munderover><mo lspace="0" rspace="0.167em">RMSNorm</mo><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>)</mo><mo>,</mo><mspace width="2em"/><mo>[</mo><mn>64</mn><mo>,</mo><mi>d</mi><mo>]</mo><mo>→</mo><mo>[</mo><mn>1</mn><mo>,</mo><mi>d</mi><mo>]</mo><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>p = \frac{1}{64}\sum_{i=1}^{64} \operatorname{RMSNorm}(y_i),
+\qquad
+[64,d] \rightarrow [1,d].</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#6 &middot; Sums &amp; Products</span><span class="src">src/data/blogs/kibitzer.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo>(</mo><mi>a</mi><mo>∣</mo><mi>s</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mo lspace="0" rspace="0.167em">exp</mo><mo>(</mo><msub><mi>z</mi><mi>a</mi></msub><mo>)</mo></mrow><mrow><munder><mo>∑</mo><mrow><mi>b</mi><mo>∈</mo><mi>𝒜</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow></munder><mo lspace="0" rspace="0.167em">exp</mo><mo>(</mo><msub><mi>z</mi><mi>b</mi></msub><mo>)</mo></mrow></mfrac><mo>,</mo><mspace width="2em"/><mi>a</mi><mo>∈</mo><mi>𝒜</mi><mo>(</mo><mi>s</mi><mo>)</mo><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>P(a\mid s)
+  =
+  \frac{\exp(z_a)}
+  {\sum_{b\in\mathcal{A}(s)}\exp(z_b)},
+  \qquad
+  a\in\mathcal{A}(s).</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#7 &middot; Limits &amp; Operators</span><span class="src">src/data/blogs/length_penalties.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><munder><mo lspace="0" rspace="0.167em">lim</mo><mrow><mi>L</mi><mo>→</mo><mi>∞</mi></mrow></munder><msub><mi>C</mi><mi mathvariant="normal">concave</mi></msub><mo>(</mo><mi>L</mi><mo>)</mo><mo>=</mo><mfrac><mi>a</mi><mrow><mi>κ</mi><mo>(</mo><mi>q</mi><mo>-</mo><mn>1</mn><mo>)</mo><mi>g</mi><mo>(</mo><mi>T</mi><mo>)</mo></mrow></mfrac><mo>=</mo><mfrac><mn>0.5</mn><mrow><mn>1</mn><mo>-</mo><msup><mn>2</mn><mrow><mo>-</mo><mn>1</mn><mo>/</mo><mn>2</mn></mrow></msup></mrow></mfrac><mo>≈</mo><mn>1.707</mn><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\lim_{L\to\infty}C_{\mathrm{concave}}(L)
+=\frac{a}{\kappa(q-1)g(T)}
+=\frac{0.5}{1-2^{-1/2}}\approx1.707.</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#8 &middot; Limits &amp; Operators</span><span class="src">src/data/reading/k3.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mo lspace="0" rspace="0.167em">SiTU-GLU</mo><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mrow><mo stretchy="true" fence="true">[</mo><mrow><msub><mi>β</mi><mn>1</mn></msub><mo lspace="0" rspace="0.167em">tanh</mo><mspace width="-0.167em"/><mrow><mo stretchy="true" fence="true">(</mo><mfrac><mi>a</mi><msub><mi>β</mi><mn>1</mn></msub></mfrac><mo stretchy="true" fence="true">)</mo></mrow><mo>⊙</mo><mi>σ</mi><mo>(</mo><mi>a</mi><mo>)</mo></mrow><mo stretchy="true" fence="true">]</mo></mrow><mo>⊙</mo><mrow><mo stretchy="true" fence="true">[</mo><mrow><msub><mi>β</mi><mn>2</mn></msub><mo lspace="0" rspace="0.167em">tanh</mo><mspace width="-0.167em"/><mrow><mo stretchy="true" fence="true">(</mo><mfrac><mi>u</mi><msub><mi>β</mi><mn>2</mn></msub></mfrac><mo stretchy="true" fence="true">)</mo></mrow></mrow><mo stretchy="true" fence="true">]</mo></mrow><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\operatorname{SiTU\text{-}GLU}(x)
+=
+\left[
+\beta_1\tanh\!\left(\frac{a}{\beta_1}\right)
+\odot\sigma(a)
+\right]
+\odot
+\left[
+\beta_2\tanh\!\left(\frac{u}{\beta_2}\right)
+\right].</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#9 &middot; Matrices (pmatrix)</span><span class="src">src/data/notes/hyperconnections.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mrow><mo stretchy="true" fence="true">(</mo><mtable><mtr><mtd><msub><mi>α</mi><mrow><mn>1</mn><mo>,</mo><mn>0</mn></mrow></msub></mtd></mtr><mtr><mtd><msub><mi>α</mi><mrow><mn>2</mn><mo>,</mo><mn>0</mn></mrow></msub></mtd></mtr><mtr><mtd><mo>⋮</mo></mtd></mtr><mtr><mtd><msub><mi>α</mi><mrow><mi>n</mi><mo>,</mo><mn>0</mn></mrow></msub></mtd></mtr></mtable><mo stretchy="true" fence="true">)</mo></mrow><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>n</mi><mo>×</mo><mn>1</mn></mrow></msup></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\begin{pmatrix}
+\alpha_{1,0} \\
+\alpha_{2,0} \\
+\vdots \\
+\alpha_{n,0}
+\end{pmatrix} \in \mathbb{R}^{n \times 1}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#10 &middot; Matrices (pmatrix)</span><span class="src">src/data/notes/hyperconnections.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>𝐀</mi><mi>r</mi></msub><mo>=</mo><mrow><mo stretchy="true" fence="true">(</mo><mtable><mtr><mtd><msub><mi>α</mi><mrow><mn>1</mn><mo>,</mo><mn>1</mn></mrow></msub></mtd><mtd><msub><mi>α</mi><mrow><mn>1</mn><mo>,</mo><mn>2</mn></mrow></msub></mtd><mtd><mo>⋯</mo></mtd><mtd><msub><mi>α</mi><mrow><mn>1</mn><mo>,</mo><mi>n</mi></mrow></msub></mtd></mtr><mtr><mtd><msub><mi>α</mi><mrow><mn>2</mn><mo>,</mo><mn>1</mn></mrow></msub></mtd><mtd><msub><mi>α</mi><mrow><mn>2</mn><mo>,</mo><mn>2</mn></mrow></msub></mtd><mtd><mo>⋯</mo></mtd><mtd><msub><mi>α</mi><mrow><mn>2</mn><mo>,</mo><mi>n</mi></mrow></msub></mtd></mtr><mtr><mtd><mo>⋮</mo></mtd><mtd><mo>⋮</mo></mtd><mtd><mo>⋱</mo></mtd><mtd><mo>⋮</mo></mtd></mtr><mtr><mtd><msub><mi>α</mi><mrow><mi>n</mi><mo>,</mo><mn>1</mn></mrow></msub></mtd><mtd><msub><mi>α</mi><mrow><mi>n</mi><mo>,</mo><mn>2</mn></mrow></msub></mtd><mtd><mo>⋯</mo></mtd><mtd><msub><mi>α</mi><mrow><mi>n</mi><mo>,</mo><mi>n</mi></mrow></msub></mtd></mtr></mtable><mo stretchy="true" fence="true">)</mo></mrow><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>n</mi><mo>×</mo><mi>n</mi></mrow></msup></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\mathbf{A}_r = \begin{pmatrix}
+\alpha_{1,1} &amp; \alpha_{1,2} &amp; \cdots &amp; \alpha_{1,n} \\
+\alpha_{2,1} &amp; \alpha_{2,2} &amp; \cdots &amp; \alpha_{2,n} \\
+\vdots &amp; \vdots &amp; \ddots &amp; \vdots \\
+\alpha_{n,1} &amp; \alpha_{n,2} &amp; \cdots &amp; \alpha_{n,n} \\
+\end{pmatrix} \in \mathbb{R}^{n \times n}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#11 &middot; Matrices (bmatrix)</span><span class="src">src/data/reading/k3.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>h</mi><mi mathvariant="normal">fuse</mi></msub><mo>=</mo><msub><mi>W</mi><mi mathvariant="normal">E3</mi></msub><mrow><mo stretchy="true" fence="true">[</mo><mtable><mtr><mtd><msub><mi>h</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd><msub><mi>h</mi><mn>4</mn></msub></mtd></mtr><mtr><mtd><msub><mi>h</mi><mi mathvariant="normal">final</mi></msub></mtd></mtr></mtable><mo stretchy="true" fence="true">]</mo></mrow><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>h_{\mathrm{fuse}}
+=
+W_{\mathrm{E3}}
+\begin{bmatrix}
+h_1\\
+h_4\\
+h_{\mathrm{final}}
+\end{bmatrix}.</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#12 &middot; Matrices (bmatrix)</span><span class="src">src/data/reading/k3.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>W</mi><mi mathvariant="normal">E3</mi></msub><mo>=</mo><mrow><mo stretchy="true" fence="true">[</mo><mtable><mtr><mtd><mn>0</mn></mtd><mtd><mn>0</mn></mtd><mtd><mi>I</mi></mtd></mtr></mtable><mo stretchy="true" fence="true">]</mo></mrow><mo>,</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>W_{\mathrm{E3}}=\begin{bmatrix}0&amp;0&amp;I\end{bmatrix},</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#13 &middot; Piecewise (cases)</span><span class="src">src/data/blogs/energy_band.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>band</mtext><mo>(</mo><mi>u</mi><mo>)</mo><mo>=</mo><mrow><mo stretchy="true" fence="true">{</mo><mtable class="bkatex-cases"><mtr><mtd><mrow><mi>u</mi><mo>/</mo><mn>0.95</mn></mrow></mtd><mtd><mrow><mi>u</mi><mo>&lt;</mo><mn>0.95</mn></mrow></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mrow><mn>0.95</mn><mo>≤</mo><mi>u</mi><mo>≤</mo><mn>0.98</mn></mrow></mtd></mtr><mtr><mtd><mrow><mo lspace="0" rspace="0.167em">max</mo><mo>(</mo><mn>0</mn><mo>,</mo><mspace width="0.25em"/><mn>1</mn><mo>-</mo><mn>10</mn><mo>(</mo><mi>u</mi><mo>-</mo><mn>0.98</mn><mo>)</mo><mo>)</mo></mrow></mtd><mtd><mrow><mi>u</mi><mo>&gt;</mo><mn>0.98</mn></mrow></mtd></mtr></mtable></mrow></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\text{band}(u) = \begin{cases}
+u / 0.95 &amp; u &lt; 0.95 \\
+1 &amp; 0.95 \le u \le 0.98 \\
+\max(0,\ 1 - 10(u - 0.98)) &amp; u &gt; 0.98
+\end{cases}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#14 &middot; Piecewise (cases)</span><span class="src">src/data/blogs/kibitzer.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>M</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mrow><mo stretchy="true" fence="true">{</mo><mtable class="bkatex-cases"><mtr><mtd><mrow><mn>0</mn><mo>,</mo></mrow></mtd><mtd><mrow><mi>j</mi><mo>≤</mo><mi>i</mi><mo>,</mo></mrow></mtd></mtr><mtr><mtd><mrow><mo>-</mo><mi>∞</mi><mo>,</mo></mrow></mtd><mtd><mrow><mi>j</mi><mo>&gt;</mo><mi>i</mi><mo>.</mo></mrow></mtd></mtr></mtable></mrow></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>M_{ij}
+=
+\begin{cases}
+0, &amp; j \leq i,\\
+-\infty, &amp; j &gt; i.
+\end{cases}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#15 &middot; Aligned Equations</span><span class="src">src/data/blogs/muon.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mtable class="bkatex-aligned"><mtr><mtd><msub><mi>E</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub></mtd><mtd><mrow><mo>=</mo><mi>I</mi><mo>-</mo><mo>(</mo><mi>I</mi><mo>+</mo><msub><mi>E</mi><mi>k</mi></msub><mo>/</mo><mn>2</mn><mo>)</mo><mo>(</mo><mi>I</mi><mo>-</mo><msub><mi>E</mi><mi>k</mi></msub><mo>)</mo><mo>(</mo><mi>I</mi><mo>+</mo><msub><mi>E</mi><mi>k</mi></msub><mo>/</mo><mn>2</mn><mo>)</mo></mrow></mtd></mtr><mtr><mtd><mrow/></mtd><mtd><mrow><mo>=</mo><mstyle displaystyle="false"><mfrac><mn>3</mn><mn>4</mn></mfrac></mstyle><msubsup><mi>E</mi><mi>k</mi><mn>2</mn></msubsup><mo>+</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>4</mn></mfrac></mstyle><msubsup><mi>E</mi><mi>k</mi><mn>3</mn></msubsup><mo>.</mo></mrow></mtd></mtr></mtable></math></div>
+      <details><summary>LaTeX source</summary><pre>\begin{aligned}
+E_{k+1}
+&amp;= I - (I + E_k/2)(I - E_k)(I + E_k/2) \\
+&amp;= \tfrac34 E_k^2 + \tfrac14 E_k^3.
+\end{aligned}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#16 &middot; Aligned Equations</span><span class="src">src/data/blogs/muon.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mtable class="bkatex-aligned"><mtr><mtd><msub><mi>M</mi><mi>t</mi></msub></mtd><mtd><mrow><mo>=</mo><mi>β</mi><msub><mi>M</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><mo>(</mo><mn>1</mn><mo>-</mo><mi>β</mi><mo>)</mo><msub><mi>G</mi><mi>t</mi></msub><mo>,</mo></mrow></mtd></mtr><mtr><mtd><msub><mi>U</mi><mi>t</mi></msub></mtd><mtd><mrow><mo>=</mo><msub><mo lspace="0" rspace="0.167em">NewtonSchulz</mo><mn>5</mn></msub><mo>(</mo><msub><mi>M</mi><mi>t</mi></msub><mo>)</mo><mo>,</mo></mrow></mtd></mtr><mtr><mtd><msub><mi>W</mi><mi>t</mi></msub></mtd><mtd><mrow><mo>=</mo><mo>(</mo><mn>1</mn><mo>-</mo><mi>η</mi><mi>λ</mi><mo>)</mo><msub><mi>W</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>-</mo><mi>η</mi><msub><mi>U</mi><mi>t</mi></msub><mo>.</mo></mrow></mtd></mtr></mtable></math></div>
+      <details><summary>LaTeX source</summary><pre>\begin{aligned}
+M_t &amp;= \beta M_{t-1} + (1-\beta)G_t, \\
+U_t &amp;= \operatorname{NewtonSchulz}_5(M_t), \\
+W_t &amp;= (1-\eta\lambda)W_{t-1} - \eta U_t.
+\end{aligned}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#17 &middot; Array with \hline</span><span class="src">src/data/reading/trb.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mtable class="bkatex-array"><mtr class="bkatex-hline"><mtd class="bkatex-l"><mtext>Method</mtext></mtd><mtd class="bkatex-c"><mrow><mn>1.7</mn><mi>B</mi><mo>←</mo><mn>8</mn><mi>B</mi></mrow></mtd><mtd class="bkatex-c"><mrow><mn>0.6</mn><mi>B</mi><mo>←</mo><mn>4</mn><mi>B</mi></mrow></mtd></mtr><mtr><mtd class="bkatex-l"><mtext>TRB</mtext></mtd><mtd class="bkatex-c"><mrow class="bkatex-boxed"><mn>33.2</mn></mrow></mtd><mtd class="bkatex-c"><mrow class="bkatex-boxed"><mn>44.4</mn></mrow></mtd></mtr><mtr><mtd class="bkatex-l"><mtext>Vanilla OPD</mtext></mtd><mtd class="bkatex-c"><mn>32.3</mn></mtd><mtd class="bkatex-c"><mn>44.0</mn></mtd></mtr><mtr><mtd class="bkatex-l"><mtext>Veto</mtext></mtd><mtd class="bkatex-c"><mn>32.6</mn></mtd><mtd class="bkatex-c"><mn>43.7</mn></mtd></mtr><mtr><mtd class="bkatex-l"><mtext>SKD</mtext></mtd><mtd class="bkatex-c"><mn>32.7</mn></mtd><mtd class="bkatex-c"><mn>44.2</mn></mtd></mtr><mtr><mtd class="bkatex-l"><mtext>Temperature warmup</mtext></mtd><mtd class="bkatex-c"><mn>32.8</mn></mtd><mtd class="bkatex-c"><mn>44.0</mn></mtd></mtr><mtr><mtd class="bkatex-l"><mtext>SFT warmup</mtext></mtd><mtd class="bkatex-c"><mn>32.2</mn></mtd><mtd class="bkatex-c"><mn>43.4</mn></mtd></mtr><mtr><mtd class="bkatex-l"><mrow><mtext>Fixed-</mtext><mi>ε</mi><mtext> blending</mtext></mrow></mtd><mtd class="bkatex-c"><mn>32.6</mn></mtd><mtd class="bkatex-c"><mn>43.8</mn></mtd></mtr></mtable></math></div>
+      <details><summary>LaTeX source</summary><pre>\begin{array}{lcc}
+\text{Method} &amp; 1.7B\leftarrow 8B &amp; 0.6B\leftarrow 4B \\
+\hline
+\text{TRB} &amp; \boxed{33.2} &amp; \boxed{44.4} \\
+\text{Vanilla OPD} &amp; 32.3 &amp; 44.0 \\
+\text{Veto} &amp; 32.6 &amp; 43.7 \\
+\text{SKD} &amp; 32.7 &amp; 44.2 \\
+\text{Temperature warmup} &amp; 32.8 &amp; 44.0 \\
+\text{SFT warmup} &amp; 32.2 &amp; 43.4 \\
+\text{Fixed-}\varepsilon\text{ blending} &amp; 32.6 &amp; 43.8
+\end{array}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#18 &middot; Boxed Highlights</span><span class="src">src/data/blogs/muon.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow class="bkatex-boxed"><mrow><mspace width="0.167em"/><mi>p</mi><mo>(</mo><mi>X</mi><mo>)</mo><mo>=</mo><mi>X</mi><mo>⋅</mo><mi>q</mi><mo>(</mo><mi>G</mi><mo>)</mo><mspace width="0.167em"/></mrow></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\boxed{\,p(X) = X \cdot q(G)\,}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#19 &middot; Boxed Highlights</span><span class="src">src/data/blogs/muon.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow class="bkatex-boxed"><mrow><mspace width="0.167em"/><msub><mi>R</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mspace width="0.278em"/><mo>=</mo><mspace width="0.278em"/><msub><mi>R</mi><mi>k</mi></msub><mspace width="0.167em"/><msub><mi>M</mi><mi>k</mi></msub><mspace width="1em"/><mtext>with</mtext><mspace width="1em"/><msub><mi>M</mi><mi>k</mi></msub><mspace width="0.278em"/><mo>=</mo><mspace width="0.278em"/><msub><mi>q</mi><mi>k</mi></msub><mo>(</mo><msub><mi>G</mi><mi>k</mi></msub><mo>)</mo><mspace width="0.278em"/><mo>=</mo><mspace width="0.278em"/><msub><mi>a</mi><mi>k</mi></msub><mi>I</mi><mspace width="0.167em"/><mo>+</mo><mspace width="0.167em"/><msub><mi>b</mi><mi>k</mi></msub><msub><mi>G</mi><mi>k</mi></msub><mspace width="0.167em"/><mo>+</mo><mspace width="0.167em"/><msub><mi>c</mi><mi>k</mi></msub><msubsup><mi>G</mi><mi>k</mi><mn>2</mn></msubsup><mspace width="0.167em"/></mrow></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\boxed{\,R_{k+1} \;=\; R_k \, M_k \quad \text{with} \quad M_k \;=\; q_k(G_k) \;=\; a_k I \,+\, b_k G_k \,+\, c_k G_k^2\,}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#20 &middot; Boxed Highlights</span><span class="src">src/data/blogs/muon.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow class="bkatex-boxed"><mrow><mspace width="0.167em"/><msub><mi>G</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mspace width="0.278em"/><mo>=</mo><mspace width="0.278em"/><msubsup><mi>Y</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow><mi>T</mi></msubsup><msub><mi>Y</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mspace width="0.278em"/><mo>=</mo><mspace width="0.278em"/><msubsup><mi>M</mi><mi>k</mi><mi>T</mi></msubsup><mspace width="0.167em"/><msub><mi>G</mi><mi>k</mi></msub><mspace width="0.167em"/><msub><mi>M</mi><mi>k</mi></msub><mspace width="0.167em"/></mrow></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\boxed{\,G_{k+1} \;=\; Y_{k+1}^T Y_{k+1} \;=\; M_k^T \, G_k \, M_k\,}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#21 &middot; Underbrace Annotations</span><span class="src">src/data/blogs/crn_credit_assignment.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>Var</mtext><mo>(</mo><mi>R</mi><mo>)</mo><mo>=</mo><munder><munder accentunder="true"><mrow><msub><mtext>Var</mtext><mtext>seed</mtext></msub><mo>(</mo><mi>𝔼</mi><mo>[</mo><mi>R</mi><mo>∣</mo><mtext>seed</mtext><mo>]</mo><mo>)</mo></mrow><mo stretchy="true">⏟</mo></munder><mtext>environmental luck</mtext></munder><mo>+</mo><munder><munder accentunder="true"><mrow><msub><mi>𝔼</mi><mtext>seed</mtext></msub><mo>[</mo><mtext>Var</mtext><mo>(</mo><mi>R</mi><mo>∣</mo><mtext>seed</mtext><mo>)</mo><mo>]</mo></mrow><mo stretchy="true">⏟</mo></munder><mtext>within-seed variance</mtext></munder></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\text{Var}(R) = \underbrace{\text{Var}_{\text{seed}}(\mathbb{E}[R \mid \text{seed}])}_{\text{environmental luck}} + \underbrace{\mathbb{E}_{\text{seed}}[\text{Var}(R \mid \text{seed})]}_{\text{within-seed variance}}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#22 &middot; Underbrace Annotations</span><span class="src">src/data/dossier/mcmc.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>r</mi><mi mathvariant="normal">base</mi></msub><mo>=</mo><munder><munder accentunder="true"><mfrac><mrow><mi>p</mi><mo>(</mo><mi>𝐱</mi><mo>'</mo><mo>)</mo></mrow><mrow><mi>p</mi><mo>(</mo><mi>𝐱</mi><mo>)</mo></mrow></mfrac><mo stretchy="true">⏟</mo></munder><mtext>base-model likelihood ratio</mtext></munder></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>r_{\mathrm{base}}
+=\underbrace{\frac{p(\mathbf{x}&#x27;)}{p(\mathbf{x})}}_{\text{base-model likelihood ratio}}</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#23 &middot; Greek &amp; Blackboard Bold</span><span class="src">src/data/dossier/rl/rl_algos_compendium.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>J</mi><mo>(</mo><mi>π</mi><mo>)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow><mi>T</mi></munderover><msub><mi>𝔼</mi><mrow><mo>(</mo><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><msub><mi>a</mi><mi>t</mi></msub><mo>)</mo><mo>∼</mo><mi>π</mi></mrow></msub><mrow><mo stretchy="true" fence="true">[</mo><mrow><mi>r</mi><mo>(</mo><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><msub><mi>a</mi><mi>t</mi></msub><mo>)</mo><mo>+</mo><mi>α</mi><mspace width="0.167em"/><mi>ℋ</mi><mo symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>π</mi><mo>(</mo><mo>⋅</mo><mo>|</mo><msub><mi>s</mi><mi>t</mi></msub><mo>)</mo><mo symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><mo stretchy="true" fence="true">]</mo></mrow></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>J(\pi) = \sum_{t=0}^{T} \mathbb{E}_{(s_t, a_t) \sim \pi} \left[ r(s_t, a_t) + \alpha \, \mathcal{H}\big(\pi(\cdot|s_t)\big) \right]</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#24 &middot; Greek &amp; Blackboard Bold</span><span class="src">src/data/dossier/rl/rl_algos_compendium.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>ℒ</mi><mtext>GDPO</mtext></msub><mo>(</mo><mi>θ</mi><mo>)</mo><mo>=</mo><mo>-</mo><mi>𝔼</mi><mrow><mo stretchy="true" fence="true">[</mo><mrow><mo lspace="0" rspace="0.167em">log</mo><msub><mi>π</mi><mi>θ</mi></msub><mo>(</mo><mi>y</mi><mo>|</mo><mi>x</mi><mo>)</mo><mo>⋅</mo><msub><mover accent="true"><mi>A</mi><mo>ˆ</mo></mover><mtext>decoupled</mtext></msub></mrow><mo stretchy="true" fence="true">]</mo></mrow></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\mathcal{L}_{\text{GDPO}}(\theta) = -\mathbb{E} \left[ \log \pi_\theta(y|x) \cdot \hat{A}_{\text{decoupled}} \right]</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#25 &middot; Greek &amp; Blackboard Bold</span><span class="src">src/data/dossier/rl/rl_interview_questions_2026.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>ℒ</mi><mtext>OPD</mtext></msub><mo>(</mo><mi>θ</mi><mo>)</mo><mo>=</mo><msub><mi>𝔼</mi><mrow><mi>y</mi><mo>∼</mo><msub><mi>π</mi><mi>θ</mi></msub><mo>(</mo><mo>⋅</mo><mo>|</mo><mi>x</mi><mo>)</mo></mrow></msub><mrow><mo stretchy="true" fence="true">[</mo><mrow><msub><mi>D</mi><mrow><mi>K</mi><mi>L</mi></mrow></msub><mo symmetric="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>π</mi><mi>θ</mi></msub><mo>(</mo><mo>⋅</mo><mo>|</mo><mi>x</mi><mo>)</mo><mspace width="0.167em"/><mo>‖</mo><mspace width="0.167em"/><msub><mi>π</mi><mtext>teacher</mtext></msub><mo>(</mo><mo>⋅</mo><mo>|</mo><mi>x</mi><mo>)</mo><mo symmetric="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><mo stretchy="true" fence="true">]</mo></mrow></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\mathcal{L}_{\text{OPD}}(\theta) = \mathbb{E}_{y \sim \pi_\theta(\cdot|x)}\left[D_{KL}\big(\pi_\theta(\cdot|x) \,\|\, \pi_{\text{teacher}}(\cdot|x)\big)\right]</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#26 &middot; Delimiters &amp; Norms</span><span class="src">src/data/blogs/muon.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>Y</mi><mn>0</mn></msub><mo>=</mo><mfrac><mi>X</mi><mrow><mo>‖</mo><mi>X</mi><msub><mo>‖</mo><mi>F</mi></msub><mo>+</mo><mi>ϵ</mi></mrow></mfrac><mo>,</mo><mspace width="2em"/><msub><mi>Y</mi><mrow><mi>k</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mstyle displaystyle="false"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle><msub><mi>Y</mi><mi>k</mi></msub><mo>(</mo><mn>3</mn><mi>I</mi><mo>-</mo><msubsup><mi>Y</mi><mi>k</mi><mi>T</mi></msubsup><msub><mi>Y</mi><mi>k</mi></msub><mo>)</mo><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>Y_0 = \frac{X}{\lVert X\rVert_F + \epsilon},
+\qquad
+Y_{k+1} = \tfrac12 Y_k(3I - Y_k^T Y_k).</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#27 &middot; Delimiters &amp; Norms</span><span class="src">src/data/blogs/muon.mdx (inline)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>‖</mo><mi>X</mi><msub><mo>‖</mo><mi>F</mi></msub></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>\lVert X\rVert_F</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#28 &middot; Accents &amp; Font Styles</span><span class="src">src/data/blogs/kibitzer.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>h</mi><mi>t</mi></msub><mo>,</mo><msub><mi>g</mi><mi>t</mi></msub><mo>=</mo><mo lspace="0" rspace="0.167em">split</mo><mrow><mo stretchy="true" fence="true">(</mo><mrow><msub><mi>W</mi><mi mathvariant="normal">in</mi></msub><mo lspace="0" rspace="0.167em">RMSNorm</mo><mo>(</mo><msub><mi>x</mi><mi>t</mi></msub><mo>)</mo></mrow><mo stretchy="true" fence="true">)</mo></mrow><mo>,</mo><mspace width="2em"/><msub><mover accent="true"><mi>h</mi><mo stretchy="true">̃</mo></mover><mi>t</mi></msub><mo>=</mo><mo lspace="0" rspace="0.167em">SiLU</mo><mrow><mo stretchy="true" fence="true">(</mo><mrow><mo lspace="0" rspace="0.167em">DWConv</mo><mo>(</mo><mi>h</mi><msub><mo>)</mo><mi>t</mi></msub></mrow><mo stretchy="true" fence="true">)</mo></mrow><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>h_t,g_t
+=
+\operatorname{split}
+\left(
+W_{\mathrm{in}}\operatorname{RMSNorm}(x_t)
+\right),
+\qquad
+\widetilde{h}_t
+=
+\operatorname{SiLU}\left(\operatorname{DWConv}(h)_t\right).</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#29 &middot; Accents &amp; Font Styles</span><span class="src">src/data/blogs/kibitzer.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>A</mi><mo>=</mo><mo lspace="0" rspace="0.167em">exp</mo><mrow><mo stretchy="true" fence="true">(</mo><mrow><mo>-</mo><mo lspace="0" rspace="0.167em">softplus</mo><mo>(</mo><mi>Θ</mi><mo>)</mo></mrow><mo stretchy="true" fence="true">)</mo></mrow><mo>,</mo><mspace width="2em"/><msub><mi>B</mi><mi>t</mi></msub><mo>=</mo><msub><mi>W</mi><mi>B</mi></msub><msub><mover accent="true"><mi>h</mi><mo stretchy="true">̃</mo></mover><mi>t</mi></msub><mo>,</mo><mspace width="2em"/><msub><mi>C</mi><mi>t</mi></msub><mo>=</mo><msub><mi>W</mi><mi>C</mi></msub><msub><mover accent="true"><mi>h</mi><mo stretchy="true">̃</mo></mover><mi>t</mi></msub><mo>,</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>A=\exp\left(-\operatorname{softplus}(\Theta)\right),
+\qquad
+B_t=W_B\widetilde{h}_t,
+\qquad
+C_t=W_C\widetilde{h}_t,</pre></details>
+    </section>
+    <section class="card">
+      <div class="meta"><span>#30 &middot; Accents &amp; Font Styles</span><span class="src">src/data/blogs/kibitzer.mdx (display)</span></div>
+      <div class="math-wrap"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><msub><mi>s</mi><mi>t</mi></msub><mo>=</mo><mi>A</mi><mo>⊙</mo><msub><mi>s</mi><mrow><mi>t</mi><mo>-</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>B</mi><mi>t</mi></msub><mo>⊙</mo><msub><mover accent="true"><mi>h</mi><mo stretchy="true">̃</mo></mover><mi>t</mi></msub><mo>,</mo><mspace width="2em"/><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><mfrac><mrow><mo>⟨</mo><msub><mi>s</mi><mi>t</mi></msub><mo>,</mo><msub><mi>C</mi><mi>t</mi></msub><mo>⟩</mo></mrow><msqrt><mi>N</mi></msqrt></mfrac><mo>+</mo><mi>D</mi><mo>⊙</mo><msub><mover accent="true"><mi>h</mi><mo stretchy="true">̃</mo></mover><mi>t</mi></msub><mo>.</mo></mrow></math></div>
+      <details><summary>LaTeX source</summary><pre>s_t
+=
+A\odot s_{t-1}
++
+B_t\odot\widetilde{h}_t,
+\qquad
+y_t
+=
+\frac{\langle s_t,C_t\rangle}{\sqrt{N}}
++
+D\odot\widetilde{h}_t.</pre></details>
+    </section>
+</body>
+</html>

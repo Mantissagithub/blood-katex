@@ -1,0 +1,159 @@
+namespace blood_katex
+
+/// Error reported while lexing or parsing a LaTeX math expression.
+pub struct Error {
+    pub message: str
+    pub offset: u64
+}
+
+pub fn make_error(message: str, offset: u64) -> Error {
+    Error { message: message.clone(), offset: offset }
+}
+
+@derive(Copy, Eq)
+pub enum TokenKind {
+    Command
+    Escape
+    LBrace
+    RBrace
+    LBracket
+    RBracket
+    LParen
+    RParen
+    Caret
+    Underscore
+    Amp
+    Number
+    Ident
+    Op
+    Whitespace
+    Eof
+}
+
+pub struct Token {
+    pub kind: TokenKind
+    pub text: str
+    pub start: u64
+    pub end: u64
+}
+
+pub struct Lexer {
+    pub src: str
+    pub pos: u64
+}
+
+pub fn lexer_new(src: str) -> Lexer {
+    Lexer { src: src.clone(), pos: 0 }
+}
+
+priv fn is_ascii_alpha(b: u8) -> bool {
+    (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
+}
+
+priv fn is_ascii_digit(b: u8) -> bool {
+    b >= 48 && b <= 57
+}
+
+priv fn is_ascii_space(b: u8) -> bool {
+    b == 32 || b == 9 || b == 10 || b == 13
+}
+
+priv fn slice_owned(src: str, start: u64, end: u64) -> str {
+    let part: view str = src[start..end]
+    part.to_owned()
+}
+
+pub fn next_token(mut lex: Lexer) -> Token fails { Error } {
+    let n = lex.src.len()
+    if lex.pos >= n {
+        return Token { kind: .Eof, text: "", start: n, end: n }
+    }
+    let start = lex.pos
+    let b = lex.src.byte(start)
+
+    // Whitespace
+    if is_ascii_space(b) {
+        let p = start + 1
+        while p < n && is_ascii_space(lex.src.byte(p)) {
+            p += 1
+        }
+        lex.pos = p
+        return Token { kind: .Whitespace, text: " ", start: start, end: p }
+    }
+
+    // Backslash: command (\alpha) or escaped symbol (\\, \{, \,, \ )
+    if b == 92 {
+        if start + 1 >= n {
+            fail make_error("trailing backslash", start)
+        }
+        let next = lex.src.byte(start + 1)
+        if is_ascii_alpha(next) {
+            let p = start + 2
+            while p < n && is_ascii_alpha(lex.src.byte(p)) {
+                p += 1
+            }
+            lex.pos = p
+            return Token { kind: .Command, text: slice_owned(lex.src, start + 1, p), start: start, end: p }
+        }
+        lex.pos = start + 2
+        return Token { kind: .Escape, text: slice_owned(lex.src, start + 1, start + 2), start: start, end: start + 2 }
+    }
+
+    // Single-character structural tokens
+    if b == 123 { lex.pos = start + 1; return Token { kind: .LBrace, text: "{", start: start, end: start + 1 } }
+    if b == 125 { lex.pos = start + 1; return Token { kind: .RBrace, text: "}", start: start, end: start + 1 } }
+    if b == 91  { lex.pos = start + 1; return Token { kind: .LBracket, text: "[", start: start, end: start + 1 } }
+    if b == 93  { lex.pos = start + 1; return Token { kind: .RBracket, text: "]", start: start, end: start + 1 } }
+    if b == 40  { lex.pos = start + 1; return Token { kind: .LParen, text: "(", start: start, end: start + 1 } }
+    if b == 41  { lex.pos = start + 1; return Token { kind: .RParen, text: ")", start: start, end: start + 1 } }
+    if b == 94  { lex.pos = start + 1; return Token { kind: .Caret, text: "^", start: start, end: start + 1 } }
+    if b == 95  { lex.pos = start + 1; return Token { kind: .Underscore, text: "_", start: start, end: start + 1 } }
+    if b == 38  { lex.pos = start + 1; return Token { kind: .Amp, text: "&", start: start, end: start + 1 } }
+
+    // Numbers: integer or decimal (e.g. 0.95, 100)
+    if is_ascii_digit(b) {
+        let p = start + 1
+        while p < n && is_ascii_digit(lex.src.byte(p)) {
+            p += 1
+        }
+        if p + 1 < n && lex.src.byte(p) == 46 && is_ascii_digit(lex.src.byte(p + 1)) {
+            p += 1
+            while p < n && is_ascii_digit(lex.src.byte(p)) {
+                p += 1
+            }
+        }
+        lex.pos = p
+        return Token { kind: .Number, text: slice_owned(lex.src, start, p), start: start, end: p }
+    }
+
+    // Single ASCII letter identifiers (standard TeX math tokenization)
+    if is_ascii_alpha(b) {
+        lex.pos = start + 1
+        return Token { kind: .Ident, text: slice_owned(lex.src, start, start + 1), start: start, end: start + 1 }
+    }
+
+    // Multi-byte UTF-8 or single ASCII operator/punctuation
+    let p = start + 1
+    if b >= 128 {
+        while p < n && (lex.src.byte(p) & 192) == 128 {
+            p += 1
+        }
+    }
+    lex.pos = p
+    Token { kind: .Op, text: slice_owned(lex.src, start, p), start: start, end: p }
+}
+
+/// Tokenize an entire LaTeX math string into a Vec<Token> ending with Eof.
+pub fn tokenize(src: str) -> Vec<Token> fails { Error } {
+    let lex = lexer_new(src)
+    let out: Vec<Token> = []
+    loop {
+        let tok = next_token(mut lex)?
+        let done = tok.kind == .Eof
+        out.push(move tok)
+        if done {
+            break
+        }
+    }
+    out
+}

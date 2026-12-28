@@ -1,0 +1,198 @@
+namespace blood_katex
+
+test "lexer tokenizes commands, escapes, numbers, and symbols" {
+    let toks = tokenize(r"\frac{a_1}{0.95} + \|x\| \\")?
+    assert toks[0].kind == .Command
+    assert toks[0].text == "frac"
+    assert toks[1].kind == .LBrace
+    assert toks[2].kind == .Ident
+    assert toks[2].text == "a"
+    assert toks[3].kind == .Underscore
+    assert toks[4].kind == .Number
+    assert toks[4].text == "1"
+    assert toks[7].kind == .Number
+    assert toks[7].text == "0.95"
+    assert toks[toks.len() - 1].kind == .Eof
+}
+
+test "lexer reports trailing backslash error" {
+    let ok = tokenize(r"\alpha\") catch { Error { .. } => {
+        assert true
+        return
+    } }
+    assert ok.len() == 0
+}
+
+test "basic inline and display wrapping" {
+    let inl = render_inline("x + 1")?
+    assert inl == "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></math>"
+    let disp = render_display("x")?
+    assert disp == "<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\"><mi>x</mi></math>"
+}
+
+test "fractions including bare single-digit args and styles" {
+    let f = render_display(r"\frac{a}{b}")?
+    assert f.contains("<mfrac><mi>a</mi><mi>b</mi></mfrac>")
+    let tf = render_display(r"\tfrac34")?
+    assert tf.contains("<mstyle displaystyle=\"false\"><mfrac><mn>3</mn><mn>4</mn></mfrac></mstyle>")
+    let df = render_inline(r"\dfrac{1}{2}")?
+    assert df.contains("<mstyle displaystyle=\"true\"><mfrac><mn>1</mn><mn>2</mn></mfrac></mstyle>")
+}
+
+test "sqrt and nth root" {
+    let s1 = render_inline(r"\sqrt{x}")?
+    assert s1.contains("<msqrt><mi>x</mi></msqrt>")
+    let s2 = render_inline(r"\sqrt[3]{x+1}")?
+    assert s2.contains("<mroot><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mn>3</mn></mroot>")
+}
+
+test "scripts both orders and display vs inline limits" {
+    let s1 = render_display(r"\sum_{i=1}^n i")?
+    assert s1.contains("<munderover><mo>∑</mo>")
+    let s2 = render_display(r"\sum^n_{i=1} i")?
+    assert s2.contains("<munderover><mo>∑</mo>")
+    let s3 = render_inline(r"\sum_{i=1}^n i")?
+    assert s3.contains("<msubsup><mo>∑</mo>")
+    let s4 = render_display(r"\max_x f(x)")?
+    assert s4.contains("<munder><mo lspace=\"0\" rspace=\"0.167em\">max</mo><mi>x</mi></munder>")
+    let s5 = render_display(r"\int_0^1 x")?
+    assert s5.contains("<msubsup><mo>∫</mo>")
+}
+
+test "greek letters and blackboard bold and calligraphic" {
+    let g = render_inline(r"\alpha + \beta + \theta + \Delta + \Omega")?
+    assert g.contains("α")
+    assert g.contains("β")
+    assert g.contains("θ")
+    assert g.contains("Δ")
+    assert g.contains("Ω")
+    let f = render_inline(r"\mathbb{R} \mathbb{E} \mathbb{N} \mathbb{Z} \mathbb{P} \mathbb{Q}")?
+    assert f.contains("ℝ")
+    assert f.contains("𝔼")
+    assert f.contains("ℕ")
+    assert f.contains("ℤ")
+    assert f.contains("ℙ")
+    assert f.contains("ℚ")
+    let c = render_inline(r"\mathcal{L} \mathcal{H} \mathcal{D} \mathcal{A}")?
+    assert c.contains("ℒ")
+    assert c.contains("ℋ")
+    assert c.contains("𝒟")
+    assert c.contains("𝒜")
+}
+
+test "font commands, legacy rm switch, text, and operatorname" {
+    let rm1 = render_inline(r"\pi_{\rm old}")?
+    assert rm1.contains("<mi mathvariant=\"normal\">old</mi>")
+    let rm2 = render_inline(r"\mathrm{KL}")?
+    assert rm2.contains("<mi mathvariant=\"normal\">KL</mi>")
+    let bf = render_inline(r"\mathbf{1} + \mathbf{A}")?
+    assert bf.contains("𝟏")
+    assert bf.contains("𝐀")
+    let tt = render_inline(r"\texttt{INIT}")?
+    assert tt.contains("<mtext class=\"bkatex-tt\">INIT</mtext>")
+    let tx = render_inline(r"\text{a < b & c > d}")?
+    assert tx.contains("<mtext>a &lt; b &amp; c &gt; d</mtext>")
+    let op = render_inline(r"\operatorname{softmax}(x)")?
+    assert op.contains("<mo lspace=\"0\" rspace=\"0.167em\">softmax</mo>")
+    let op2 = render_inline(r"\operatorname{SiTU\text{-}GLU}(x)")?
+    assert op2.contains("<mo lspace=\"0\" rspace=\"0.167em\">SiTU-GLU</mo>")
+}
+
+test "accents, boxed, and underbrace" {
+    let h = render_inline(r"\hat{A} \widehat{V} \tilde{x} \widetilde{q} \bar{S} \overline{x} \dot{x}")?
+    assert h.contains("<mover accent=\"true\">")
+    assert h.contains("ˆ")
+    assert h.contains("˜")
+    assert h.contains("¯")
+    assert h.contains("‾")
+    assert h.contains("˙")
+    let bx = render_display(r"\boxed{x = 1}")?
+    assert bx.contains("<mrow class=\"bkatex-boxed\">")
+    let ub = render_display(r"\underbrace{a + b}_{\text{sum}}")?
+    assert ub.contains("<munder><munder accentunder=\"true\">")
+    assert ub.contains("⏟")
+    assert ub.contains("<mtext>sum</mtext>")
+}
+
+test "delimiters, middle, manual sizing, and norms" {
+    let d1 = render_display(r"\left\langle x \middle| y \right\rangle")?
+    assert d1.contains("⟨")
+    assert d1.contains("⟩")
+    assert d1.contains("<mo stretchy=\"true\">|</mo>")
+    let d2 = render_display(r"\left. \frac{a}{b} \right|_{x=0}")?
+    assert d2.contains("<mfrac>")
+    assert d2.contains("<msub>")
+    let d3 = render_display(r"\Big[ \big( x \big) \Big]")?
+    assert d3.contains("minsize=\"1.8em\"")
+    assert d3.contains("minsize=\"1.2em\"")
+    let d4 = render_display(r"\lVert X \rVert_F + \lfloor a \rfloor + \lceil b \rceil")?
+    assert d4.contains("‖")
+    assert d4.contains("⌊")
+    assert d4.contains("⌋")
+    assert d4.contains("⌈")
+    assert d4.contains("⌉")
+}
+
+test "all five environments" {
+    let pm = render_display(r"\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}")?
+    assert pm.contains("<mo stretchy=\"true\" fence=\"true\">(</mo><mtable>")
+    assert pm.contains("<mo stretchy=\"true\" fence=\"true\">)</mo>")
+
+    let bm = render_display(r"\begin{bmatrix} h_1 \\ h_2 \end{bmatrix}")?
+    assert bm.contains("<mo stretchy=\"true\" fence=\"true\">[</mo><mtable>")
+
+    let cs = render_display(r"\begin{cases} 0, & x < 0 \\ 1, & x \ge 0 \end{cases}")?
+    assert cs.contains("<mo stretchy=\"true\" fence=\"true\">{</mo><mtable class=\"bkatex-cases\">")
+    assert cs.contains("&lt;")
+
+    let al = render_display(r"\begin{aligned} a &= b \\ c &= d \end{aligned}")?
+    assert al.contains("<mtable class=\"bkatex-aligned\">")
+
+    let ar = render_display(r"\begin{array}{lcc} A & B & C \\ \hline 1 & 2 & 3 \end{array}")?
+    assert ar.contains("<mtable class=\"bkatex-array\">")
+    assert ar.contains("<mtr class=\"bkatex-hline\">")
+    assert ar.contains("<mtd class=\"bkatex-l\">")
+    assert ar.contains("<mtd class=\"bkatex-c\">")
+}
+
+test "xml escaping on operators" {
+    let r = render_inline(r"a < b \& c > d")?
+    assert r.contains("&lt;")
+    assert r.contains("&gt;")
+    assert r.contains("&amp;")
+}
+
+test "spacing commands and escapes" {
+    let s = render_inline(r"a\,b\;c\!d\ e\quad f\qquad g \{x\} \% \& \#")?
+    assert s.contains("<mspace width=\"0.167em\"/>")
+    assert s.contains("<mspace width=\"0.278em\"/>")
+    assert s.contains("<mspace width=\"-0.167em\"/>")
+    assert s.contains("<mspace width=\"1em\"/>")
+    assert s.contains("<mspace width=\"2em\"/>")
+    assert s.contains("&amp;")
+    assert s.contains("%")
+    assert s.contains("#")
+}
+
+test "malformed input returns structured errors without panic" {
+    let cases: Vec<str> = [
+        r"\frac{a}",
+        r"\unknowncmd{x}",
+        r"\left( x",
+        r"\begin{pmatrix} 1 \end{bmatrix}",
+        r"\begin{unknown} x \end{unknown}",
+        r"a_{b}_{c}",
+        r"{x + 1",
+        r"x + 1}",
+        r"\text(t)",
+    ]
+    for c in cases {
+        let failed = false
+        let _ = render_display(c) catch { Error { message, .. } => {
+            assert message.len() > 0
+            failed = true
+            ""
+        } }
+        assert failed
+    }
+}

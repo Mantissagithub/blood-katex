@@ -1,0 +1,312 @@
+namespace blood_katex
+
+pub struct SymbolInfo {
+    pub text: str
+    pub is_ident: bool
+    pub cls: OpClass
+    pub limits: bool
+}
+
+priv fn sym_ident(text: str) -> SymbolInfo {
+    SymbolInfo { text: text.clone(), is_ident: true, cls: .Ord, limits: false }
+}
+
+priv fn sym_op(text: str, cls: OpClass, limits: bool) -> SymbolInfo {
+    SymbolInfo { text: text.clone(), is_ident: false, cls: cls, limits: limits }
+}
+
+/// Map a LaTeX command name (without leading backslash) to its Unicode symbol metadata.
+pub fn lookup_symbol(name: str) -> Option<SymbolInfo> {
+    match name {
+        // Lowercase Greek
+        "alpha" => .Some(sym_ident("α")),
+        "beta" => .Some(sym_ident("β")),
+        "gamma" => .Some(sym_ident("γ")),
+        "delta" => .Some(sym_ident("δ")),
+        "epsilon" => .Some(sym_ident("ϵ")),
+        "varepsilon" => .Some(sym_ident("ε")),
+        "zeta" => .Some(sym_ident("ζ")),
+        "eta" => .Some(sym_ident("η")),
+        "theta" => .Some(sym_ident("θ")),
+        "vartheta" => .Some(sym_ident("ϑ")),
+        "iota" => .Some(sym_ident("ι")),
+        "kappa" => .Some(sym_ident("κ")),
+        "lambda" => .Some(sym_ident("λ")),
+        "mu" => .Some(sym_ident("μ")),
+        "nu" => .Some(sym_ident("ν")),
+        "xi" => .Some(sym_ident("ξ")),
+        "pi" => .Some(sym_ident("π")),
+        "rho" => .Some(sym_ident("ρ")),
+        "varrho" => .Some(sym_ident("ϱ")),
+        "sigma" => .Some(sym_ident("σ")),
+        "tau" => .Some(sym_ident("τ")),
+        "upsilon" => .Some(sym_ident("υ")),
+        "phi" => .Some(sym_ident("ϕ")),
+        "varphi" => .Some(sym_ident("φ")),
+        "chi" => .Some(sym_ident("χ")),
+        "psi" => .Some(sym_ident("ψ")),
+        "omega" => .Some(sym_ident("ω")),
+        // Uppercase Greek
+        "Gamma" => .Some(sym_ident("Γ")),
+        "Delta" => .Some(sym_ident("Δ")),
+        "Theta" => .Some(sym_ident("Θ")),
+        "Lambda" => .Some(sym_ident("Λ")),
+        "Xi" => .Some(sym_ident("Ξ")),
+        "Pi" => .Some(sym_ident("Π")),
+        "Sigma" => .Some(sym_ident("Σ")),
+        "Upsilon" => .Some(sym_ident("Υ")),
+        "Phi" => .Some(sym_ident("Φ")),
+        "Psi" => .Some(sym_ident("Ψ")),
+        "Omega" => .Some(sym_ident("Ω")),
+        // Letterlike / constants
+        "ell" => .Some(sym_ident("ℓ")),
+        "infty" => .Some(sym_ident("∞")),
+        "partial" => .Some(sym_op("∂", .Ord, false)),
+        "nabla" => .Some(sym_op("∇", .Ord, false)),
+        "top" => .Some(sym_op("⊤", .Ord, false)),
+        "bot" => .Some(sym_op("⊥", .Ord, false)),
+        "forall" => .Some(sym_op("∀", .Ord, false)),
+        "exists" => .Some(sym_op("∃", .Ord, false)),
+        // Big operators
+        "sum" => .Some(sym_op("∑", .Big, true)),
+        "prod" => .Some(sym_op("∏", .Big, true)),
+        "int" => .Some(sym_op("∫", .Big, false)),
+        "iint" => .Some(sym_op("∬", .Big, false)),
+        "iiint" => .Some(sym_op("∭", .Big, false)),
+        "oint" => .Some(sym_op("∮", .Big, false)),
+        // Standard named operator functions
+        "log" => .Some(sym_op("log", .Big, false)),
+        "ln" => .Some(sym_op("ln", .Big, false)),
+        "exp" => .Some(sym_op("exp", .Big, false)),
+        "sin" => .Some(sym_op("sin", .Big, false)),
+        "cos" => .Some(sym_op("cos", .Big, false)),
+        "tan" => .Some(sym_op("tan", .Big, false)),
+        "tanh" => .Some(sym_op("tanh", .Big, false)),
+        "arg" => .Some(sym_op("arg", .Big, false)),
+        "dim" => .Some(sym_op("dim", .Big, false)),
+        "Pr" => .Some(sym_op("Pr", .Big, true)),
+        "lim" => .Some(sym_op("lim", .Big, true)),
+        "max" => .Some(sym_op("max", .Big, true)),
+        "min" => .Some(sym_op("min", .Big, true)),
+        "sup" => .Some(sym_op("sup", .Big, true)),
+        "inf" => .Some(sym_op("inf", .Big, true)),
+        "bmod" => .Some(sym_op("mod", .Bin, false)),
+        // Binary operators
+        "cdot" => .Some(sym_op("⋅", .Bin, false)),
+        "times" => .Some(sym_op("×", .Bin, false)),
+        "pm" => .Some(sym_op("±", .Bin, false)),
+        "mp" => .Some(sym_op("∓", .Bin, false)),
+        "circ" => .Some(sym_op("∘", .Bin, false)),
+        "odot" => .Some(sym_op("⊙", .Bin, false)),
+        "oplus" => .Some(sym_op("⊕", .Bin, false)),
+        "otimes" => .Some(sym_op("⊗", .Bin, false)),
+        "star" => .Some(sym_op("⋆", .Bin, false)),
+        "land" => .Some(sym_op("∧", .Bin, false)),
+        "lor" => .Some(sym_op("∨", .Bin, false)),
+        "cap" => .Some(sym_op("∩", .Bin, false)),
+        "cup" => .Some(sym_op("∪", .Bin, false)),
+        "setminus" => .Some(sym_op("∖", .Bin, false)),
+        // Relations
+        "approx" => .Some(sym_op("≈", .Rel, false)),
+        "sim" => .Some(sym_op("∼", .Rel, false)),
+        "simeq" => .Some(sym_op("≃", .Rel, false)),
+        "equiv" => .Some(sym_op("≡", .Rel, false)),
+        "neq" => .Some(sym_op("≠", .Rel, false)),
+        "ne" => .Some(sym_op("≠", .Rel, false)),
+        "le" => .Some(sym_op("≤", .Rel, false)),
+        "leq" => .Some(sym_op("≤", .Rel, false)),
+        "ge" => .Some(sym_op("≥", .Rel, false)),
+        "geq" => .Some(sym_op("≥", .Rel, false)),
+        "ll" => .Some(sym_op("≪", .Rel, false)),
+        "gg" => .Some(sym_op("≫", .Rel, false)),
+        "lt" => .Some(sym_op("<", .Rel, false)),
+        "gt" => .Some(sym_op(">", .Rel, false)),
+        "in" => .Some(sym_op("∈", .Rel, false)),
+        "notin" => .Some(sym_op("∉", .Rel, false)),
+        "subset" => .Some(sym_op("⊂", .Rel, false)),
+        "subseteq" => .Some(sym_op("⊆", .Rel, false)),
+        "supset" => .Some(sym_op("⊃", .Rel, false)),
+        "supseteq" => .Some(sym_op("⊇", .Rel, false)),
+        "propto" => .Some(sym_op("∝", .Rel, false)),
+        "parallel" => .Some(sym_op("∥", .Rel, false)),
+        "mid" => .Some(sym_op("∣", .Rel, false)),
+        "triangleq" => .Some(sym_op("≜", .Rel, false)),
+        "therefore" => .Some(sym_op("∴", .Rel, false)),
+        "because" => .Some(sym_op("∵", .Rel, false)),
+        // Arrows
+        "to" => .Some(sym_op("→", .Rel, false)),
+        "rightarrow" => .Some(sym_op("→", .Rel, false)),
+        "leftarrow" => .Some(sym_op("←", .Rel, false)),
+        "leftrightarrow" => .Some(sym_op("↔", .Rel, false)),
+        "longrightarrow" => .Some(sym_op("⟶", .Rel, false)),
+        "longleftarrow" => .Some(sym_op("⟵", .Rel, false)),
+        "Rightarrow" => .Some(sym_op("⇒", .Rel, false)),
+        "Leftarrow" => .Some(sym_op("⇐", .Rel, false)),
+        "Leftrightarrow" => .Some(sym_op("⇔", .Rel, false)),
+        "Longrightarrow" => .Some(sym_op("⟹", .Rel, false)),
+        "Longleftarrow" => .Some(sym_op("⟸", .Rel, false)),
+        "Longleftrightarrow" => .Some(sym_op("⟺", .Rel, false)),
+        "mapsto" => .Some(sym_op("↦", .Rel, false)),
+        "uparrow" => .Some(sym_op("↑", .Rel, false)),
+        "downarrow" => .Some(sym_op("↓", .Rel, false)),
+        // Dots
+        "dots" => .Some(sym_op("…", .Ord, false)),
+        "ldots" => .Some(sym_op("…", .Ord, false)),
+        "cdots" => .Some(sym_op("⋯", .Ord, false)),
+        "vdots" => .Some(sym_op("⋮", .Ord, false)),
+        "ddots" => .Some(sym_op("⋱", .Ord, false)),
+        // Delimiters used as ordinary/standalone symbols
+        "Vert" => .Some(sym_op("‖", .Ord, false)),
+        "lVert" => .Some(sym_op("‖", .Open, false)),
+        "rVert" => .Some(sym_op("‖", .Close, false)),
+        "langle" => .Some(sym_op("⟨", .Open, false)),
+        "rangle" => .Some(sym_op("⟩", .Close, false)),
+        "lfloor" => .Some(sym_op("⌊", .Open, false)),
+        "rfloor" => .Some(sym_op("⌋", .Close, false)),
+        "lceil" => .Some(sym_op("⌈", .Open, false)),
+        "rceil" => .Some(sym_op("⌉", .Close, false)),
+        _ => .None,
+    }
+}
+
+/// Map a delimiter token string to its Unicode character (or "" for invisible ".").
+pub fn map_delim(raw: str) -> str {
+    match raw {
+        "." => "",
+        "(" => "(",
+        ")" => ")",
+        "[" => "[",
+        "]" => "]",
+        "|" => "|",
+        "{" => "{",
+        "}" => "}",
+        "Vert" => "‖",
+        "lVert" => "‖",
+        "rVert" => "‖",
+        "langle" => "⟨",
+        "rangle" => "⟩",
+        "lfloor" => "⌊",
+        "rfloor" => "⌋",
+        "lceil" => "⌈",
+        "rceil" => "⌉",
+        _ => raw.clone(),
+    }
+}
+
+/// Map a single ASCII letter or digit into a Mathematical Alphanumeric Unicode string.
+pub fn style_char(ch: str, style: FontStyle) -> str {
+    if ch.len() != 1 {
+        return ch.clone()
+    }
+    let b = ch.byte(0)
+    match style {
+        .DoubleStruck => style_bb(ch, b),
+        .Calligraphic => style_cal(ch, b),
+        .Bold => style_bold(ch, b),
+        .Roman => ch.clone(),
+        .Monospace => ch.clone(),
+    }
+}
+
+priv fn push_utf8_scalar(mut out: std.bytes.Bytes, cp: u32) {
+    if cp < 128 {
+        out.push_byte(cp.to_u8())
+    } else if cp < 2048 {
+        out.push_byte((192 | (cp >> 6)).to_u8())
+        out.push_byte((128 | (cp & 63)).to_u8())
+    } else if cp < 65536 {
+        out.push_byte((224 | (cp >> 12)).to_u8())
+        out.push_byte((128 | ((cp >> 6) & 63)).to_u8())
+        out.push_byte((128 | (cp & 63)).to_u8())
+    } else {
+        out.push_byte((240 | (cp >> 18)).to_u8())
+        out.push_byte((128 | ((cp >> 12) & 63)).to_u8())
+        out.push_byte((128 | ((cp >> 6) & 63)).to_u8())
+        out.push_byte((128 | (cp & 63)).to_u8())
+    }
+}
+
+priv fn cp_to_str(cp: u32) -> str {
+    let b = std.bytes.Bytes.with_capacity(4)
+    push_utf8_scalar(mut b, cp)
+    b.to_str() ?? ""
+}
+
+priv fn style_bb(ch: str, b: u8) -> str {
+    // BMP Letterlike Symbols exceptions
+    match ch {
+        "C" => return "ℂ",
+        "H" => return "ℍ",
+        "N" => return "ℕ",
+        "P" => return "ℙ",
+        "Q" => return "ℚ",
+        "R" => return "ℝ",
+        "Z" => return "ℤ",
+        _ => {},
+    }
+    if b >= 65 && b <= 90 {
+        return cp_to_str(120120 + (b - 65).to_u32()) // U+1D538
+    }
+    if b >= 97 && b <= 122 {
+        return cp_to_str(120146 + (b - 97).to_u32()) // U+1D552
+    }
+    if b >= 48 && b <= 57 {
+        return cp_to_str(120792 + (b - 48).to_u32()) // U+1D7D8
+    }
+    ch.clone()
+}
+
+priv fn style_cal(ch: str, b: u8) -> str {
+    // BMP Letterlike Symbols exceptions for script/calligraphic capitals
+    match ch {
+        "B" => return "ℬ",
+        "E" => return "ℰ",
+        "F" => return "ℱ",
+        "H" => return "ℋ",
+        "I" => return "ℐ",
+        "L" => return "ℒ",
+        "M" => return "ℳ",
+        "R" => return "ℛ",
+        _ => {},
+    }
+    if b >= 65 && b <= 90 {
+        return cp_to_str(119964 + (b - 65).to_u32()) // U+1D49C
+    }
+    if b >= 97 && b <= 122 {
+        match ch {
+            "e" => return "ℯ",
+            "g" => return "ℊ",
+            "o" => return "ℴ",
+            _ => return cp_to_str(119990 + (b - 97).to_u32()), // U+1D4B6
+        }
+    }
+    ch.clone()
+}
+
+priv fn style_bold(ch: str, b: u8) -> str {
+    if b >= 65 && b <= 90 {
+        return cp_to_str(119808 + (b - 65).to_u32()) // U+1D400
+    }
+    if b >= 97 && b <= 122 {
+        return cp_to_str(119834 + (b - 97).to_u32()) // U+1D41A
+    }
+    if b >= 48 && b <= 57 {
+        return cp_to_str(120782 + (b - 48).to_u32()) // U+1D7CE
+    }
+    ch.clone()
+}
+
+/// Apply font styling to an entire text string (for multi-char \mathbf{...}, etc.).
+pub fn style_text(s: str, style: FontStyle) -> str {
+    let n = s.len()
+    let out = std.bytes.Bytes.with_capacity(n * 4)
+    for i in 0..n {
+        let ch: view str = s[i..i + 1]
+        if s.byte(i) < 128 {
+            out.push_str(style_char(ch.to_owned(), style))
+        } else {
+            out.push_byte(s.byte(i))
+        }
+    }
+    out.to_str() ?? s.clone()
+}

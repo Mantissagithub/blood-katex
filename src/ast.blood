@@ -1,0 +1,94 @@
+namespace blood_katex
+
+@derive(Copy, Eq)
+pub enum FontStyle {
+    Roman
+    Bold
+    DoubleStruck
+    Calligraphic
+    Monospace
+}
+
+@derive(Copy, Eq)
+pub enum AccentKind {
+    Hat
+    WideHat
+    Tilde
+    WideTilde
+    Bar
+    OverLine
+    Dot
+}
+
+@derive(Copy, Eq)
+pub enum MatrixKind {
+    Plain
+    PMatrix
+    BMatrix
+    Cases
+    Aligned
+}
+
+@derive(Copy, Eq)
+pub enum ColAlign {
+    Left
+    Center
+    Right
+}
+
+@derive(Copy, Eq)
+pub enum SpaceKind {
+    Thin
+    Medium
+    Negative
+    Normal
+    Quad
+    QQuad
+}
+
+@derive(Copy, Eq)
+pub enum OpClass {
+    Bin
+    Rel
+    Punct
+    Open
+    Close
+    Ord
+    Big
+}
+
+@derive(Copy, Eq)
+pub enum FracStyle {
+    Default
+    Text
+    Display
+}
+
+pub struct TableRow {
+    pub cells: Vec<Node>
+    pub hline_after: bool
+}
+
+/// Backend-independent LaTeX math AST.
+pub enum Node {
+    Group(Vec<Node>)
+    Ident(str)
+    Number(str)
+    Op { text: str, cls: OpClass, limits: bool }
+    Text(str)
+    OperatorName(str)
+    Space(SpaceKind)
+    Frac { num: Box<Node>, den: Box<Node>, style: FracStyle }
+    Sqrt { index: Option<Box<Node>>, radicand: Box<Node> }
+    Script { base: Box<Node>, sub: Option<Box<Node>>, sup: Option<Box<Node>>, limits: bool }
+    Accent { kind: AccentKind, body: Box<Node> }
+    Font { style: FontStyle, body: Box<Node> }
+    Delim { left: str, right: str, body: Box<Node> }
+    SizedDelim { size: str, delim: str }
+    Middle(str)
+    Boxed(Box<Node>)
+    Underbrace { body: Box<Node>, label: Option<Box<Node>> }
+    Matrix { kind: MatrixKind, aligns: Vec<ColAlign>, rows: Vec<TableRow> }
+    MathBin(Box<Node>)
+    Empty
+}

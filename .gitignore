@@ -1,0 +1,7 @@
+/blood-katex
+/blood-katex-*
+/corpus/
+/bench/
+/.blood/
+/target/
+*.prof

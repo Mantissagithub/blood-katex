@@ -1,0 +1,375 @@
+namespace blood_katex
+
+priv fn push_xml_escaped(mut out: std.bytes.Bytes, s: str) {
+    let n = s.len()
+    for i in 0..n {
+        let b = s.byte(i)
+        if b == 38 {
+            out.push_str("&amp;")
+        } else if b == 60 {
+            out.push_str("&lt;")
+        } else if b == 62 {
+            out.push_str("&gt;")
+        } else {
+            out.push_byte(b)
+        }
+    }
+}
+
+priv fn push_tag(mut out: std.bytes.Bytes, tag: str, content: str) {
+    out.push_str("<$tag>")
+    push_xml_escaped(mut out, content)
+    out.push_str("</$tag>")
+}
+
+priv fn accent_char(kind: AccentKind) -> str {
+    match kind {
+        .Hat => "ˆ",
+        .WideHat => "̂",
+        .Tilde => "˜",
+        .WideTilde => "̃",
+        .Bar => "¯",
+        .OverLine => "‾",
+        .Dot => "˙",
+    }
+}
+
+priv fn space_width(kind: SpaceKind) -> str {
+    match kind {
+        .Thin => "0.167em",
+        .Medium => "0.278em",
+        .Negative => "-0.167em",
+        .Normal => "0.25em",
+        .Quad => "1em",
+        .QQuad => "2em",
+    }
+}
+
+priv fn size_height(size: str) -> str {
+    match size {
+        "big" => "1.2em",
+        "Big" => "1.8em",
+        "bigg" => "2.4em",
+        "Bigg" => "3.0em",
+        _ => "1.2em",
+    }
+}
+
+priv fn render_styled_node(mut out: std.bytes.Bytes, node: Node, display: bool, style: FontStyle) {
+    match node {
+        .Ident(s) => {
+            if style == .Roman {
+                if s.len() == 1 {
+                    out.push_str("<mi mathvariant=\"normal\">")
+                } else {
+                    out.push_str("<mi>")
+                }
+                push_xml_escaped(mut out, s)
+                out.push_str("</mi>")
+            } else if style == .Monospace {
+                out.push_str("<mtext class=\"bkatex-tt\">")
+                push_xml_escaped(mut out, s)
+                out.push_str("</mtext>")
+            } else {
+                let mapped = style_text(s, style)
+                push_tag(mut out, "mi", mapped)
+            }
+        },
+        .Number(s) => {
+            if style == .Bold || style == .DoubleStruck {
+                push_tag(mut out, "mn", style_text(s, style))
+            } else if style == .Monospace {
+                out.push_str("<mtext class=\"bkatex-tt\">")
+                push_xml_escaped(mut out, s)
+                out.push_str("</mtext>")
+            } else {
+                push_tag(mut out, "mn", s)
+            }
+        },
+        .Text(s) => {
+            if style == .Monospace {
+                out.push_str("<mtext class=\"bkatex-tt\">")
+                push_xml_escaped(mut out, s)
+                out.push_str("</mtext>")
+            } else {
+                push_tag(mut out, "mtext", s)
+            }
+        },
+        .Group(items) => {
+            if style == .Roman && is_plain_ident_group(items) {
+                out.push_str("<mi mathvariant=\"normal\">")
+                for item in items {
+                    if item is .Ident(ch) {
+                        push_xml_escaped(mut out, ch)
+                    } else if item is .Number(num) {
+                        push_xml_escaped(mut out, num)
+                    }
+                }
+                out.push_str("</mi>")
+            } else if style == .Monospace && is_plain_ident_group(items) {
+                out.push_str("<mtext class=\"bkatex-tt\">")
+                for item in items {
+                    if item is .Ident(ch) {
+                        push_xml_escaped(mut out, ch)
+                    } else if item is .Number(num) {
+                        push_xml_escaped(mut out, num)
+                    }
+                }
+                out.push_str("</mtext>")
+            } else {
+                out.push_str("<mrow>")
+                for item in items {
+                    render_styled_node(mut out, item, display, style)
+                }
+                out.push_str("</mrow>")
+            }
+        },
+        .Script { base, sub, sup, limits } => {
+            let use_limits = display && limits
+            let tag = if sub.is_some() && sup.is_some() {
+                if use_limits { "munderover" } else { "msubsup" }
+            } else if sub.is_some() {
+                if use_limits { "munder" } else { "msub" }
+            } else {
+                if use_limits { "mover" } else { "msup" }
+            }
+            out.push_str("<$tag>")
+            render_styled_node(mut out, base.view(), display, style)
+            if sub is .Some(s) {
+                render_node(mut out, s.view(), display)
+            }
+            if sup is .Some(s) {
+                render_node(mut out, s.view(), display)
+            }
+            out.push_str("</$tag>")
+        },
+        _ => render_node(mut out, node, display),
+    }
+}
+
+priv fn is_plain_ident_group(items: Vec<Node>) -> bool {
+    if items.len() == 0 {
+        return false
+    }
+    for item in items {
+        if !(item is .Ident(_) || item is .Number(_)) {
+            return false
+        }
+    }
+    true
+}
+
+priv fn align_class(aligns: Vec<ColAlign>, col: u64) -> str {
+    if col >= aligns.len() {
+        return ""
+    }
+    match aligns[col] {
+        .Left => " class=\"bkatex-l\"",
+        .Center => " class=\"bkatex-c\"",
+        .Right => " class=\"bkatex-r\"",
+    }
+}
+
+priv fn render_matrix(mut out: std.bytes.Bytes, kind: MatrixKind, aligns: Vec<ColAlign>, rows: Vec<TableRow>, display: bool) {
+    match kind {
+        .PMatrix => out.push_str("<mrow><mo stretchy=\"true\" fence=\"true\">(</mo><mtable>"),
+        .BMatrix => out.push_str("<mrow><mo stretchy=\"true\" fence=\"true\">[</mo><mtable>"),
+        .Cases => out.push_str("<mrow><mo stretchy=\"true\" fence=\"true\">{</mo><mtable class=\"bkatex-cases\">"),
+        .Aligned => out.push_str("<mtable class=\"bkatex-aligned\">"),
+        .Plain => out.push_str("<mtable class=\"bkatex-array\">"),
+    }
+    for row in rows {
+        if row.hline_after {
+            out.push_str("<mtr class=\"bkatex-hline\">")
+        } else {
+            out.push_str("<mtr>")
+        }
+        let col: u64 = 0
+        for cell in row.cells {
+            if kind == .Plain {
+                let cls = align_class(aligns, col)
+                out.push_str("<mtd$cls>")
+            } else {
+                out.push_str("<mtd>")
+            }
+            render_node(mut out, cell, display)
+            out.push_str("</mtd>")
+            col += 1
+        }
+        out.push_str("</mtr>")
+    }
+    match kind {
+        .PMatrix => out.push_str("</mtable><mo stretchy=\"true\" fence=\"true\">)</mo></mrow>"),
+        .BMatrix => out.push_str("</mtable><mo stretchy=\"true\" fence=\"true\">]</mo></mrow>"),
+        .Cases => out.push_str("</mtable></mrow>"),
+        .Aligned => out.push_str("</mtable>"),
+        .Plain => out.push_str("</mtable>"),
+    }
+}
+
+priv fn render_node(mut out: std.bytes.Bytes, node: Node, display: bool) {
+    match node {
+        .Empty => out.push_str("<mrow/>"),
+        .Group(items) => {
+            if items.len() == 0 {
+                out.push_str("<mrow/>")
+            } else if items.len() == 1 {
+                render_node(mut out, items[0], display)
+            } else {
+                out.push_str("<mrow>")
+                for item in items {
+                    render_node(mut out, item, display)
+                }
+                out.push_str("</mrow>")
+            }
+        },
+        .Ident(s) => push_tag(mut out, "mi", s),
+        .Number(s) => push_tag(mut out, "mn", s),
+        .Op { text, cls, .. } => {
+            if cls == .Big && text != "∑" && text != "∏" && text != "∫" && text != "∬" && text != "∭" && text != "∮" {
+                out.push_str("<mo lspace=\"0\" rspace=\"0.167em\">")
+                push_xml_escaped(mut out, text)
+                out.push_str("</mo>")
+            } else {
+                push_tag(mut out, "mo", text)
+            }
+        },
+        .Text(s) => push_tag(mut out, "mtext", s),
+        .OperatorName(s) => {
+            out.push_str("<mo lspace=\"0\" rspace=\"0.167em\">")
+            push_xml_escaped(mut out, s)
+            out.push_str("</mo>")
+        },
+        .Space(kind) => {
+            let w = space_width(kind)
+            out.push_str("<mspace width=\"$w\"/>")
+        },
+        .Frac { num, den, style } => {
+            if style == .Text {
+                out.push_str("<mstyle displaystyle=\"false\"><mfrac>")
+                render_node(mut out, num.view(), false)
+                render_node(mut out, den.view(), false)
+                out.push_str("</mfrac></mstyle>")
+            } else if style == .Display {
+                out.push_str("<mstyle displaystyle=\"true\"><mfrac>")
+                render_node(mut out, num.view(), true)
+                render_node(mut out, den.view(), true)
+                out.push_str("</mfrac></mstyle>")
+            } else {
+                out.push_str("<mfrac>")
+                render_node(mut out, num.view(), display)
+                render_node(mut out, den.view(), display)
+                out.push_str("</mfrac>")
+            }
+        },
+        .Sqrt { index, radicand } => {
+            if index is .Some(idx) {
+                out.push_str("<mroot>")
+                render_node(mut out, radicand.view(), display)
+                render_node(mut out, idx.view(), display)
+                out.push_str("</mroot>")
+            } else {
+                out.push_str("<msqrt>")
+                render_node(mut out, radicand.view(), display)
+                out.push_str("</msqrt>")
+            }
+        },
+        .Script { base, sub, sup, limits } => {
+            let use_limits = display && limits
+            let tag = if sub.is_some() && sup.is_some() {
+                if use_limits { "munderover" } else { "msubsup" }
+            } else if sub.is_some() {
+                if use_limits { "munder" } else { "msub" }
+            } else {
+                if use_limits { "mover" } else { "msup" }
+            }
+            out.push_str("<$tag>")
+            render_node(mut out, base.view(), display)
+            if sub is .Some(s) {
+                render_node(mut out, s.view(), display)
+            }
+            if sup is .Some(s) {
+                render_node(mut out, s.view(), display)
+            }
+            out.push_str("</$tag>")
+        },
+        .Accent { kind, body } => {
+            let acc = accent_char(kind)
+            let stretch = kind == .WideHat || kind == .WideTilde || kind == .OverLine
+            out.push_str("<mover accent=\"true\">")
+            render_node(mut out, body.view(), display)
+            if stretch {
+                out.push_str("<mo stretchy=\"true\">")
+            } else {
+                out.push_str("<mo>")
+            }
+            push_xml_escaped(mut out, acc)
+            out.push_str("</mo></mover>")
+        },
+        .Font { style, body } => render_styled_node(mut out, body.view(), display, style),
+        .Delim { left, right, body } => {
+            out.push_str("<mrow>")
+            if left.len() > 0 {
+                out.push_str("<mo stretchy=\"true\" fence=\"true\">")
+                push_xml_escaped(mut out, left)
+                out.push_str("</mo>")
+            }
+            render_node(mut out, body.view(), display)
+            if right.len() > 0 {
+                out.push_str("<mo stretchy=\"true\" fence=\"true\">")
+                push_xml_escaped(mut out, right)
+                out.push_str("</mo>")
+            }
+            out.push_str("</mrow>")
+        },
+        .SizedDelim { size, delim } => {
+            if delim.len() > 0 {
+                let h = size_height(size)
+                out.push_str("<mo symmetric=\"true\" minsize=\"$h\" maxsize=\"$h\">")
+                push_xml_escaped(mut out, delim)
+                out.push_str("</mo>")
+            }
+        },
+        .Middle(delim) => {
+            if delim.len() > 0 {
+                out.push_str("<mo stretchy=\"true\">")
+                push_xml_escaped(mut out, delim)
+                out.push_str("</mo>")
+            }
+        },
+        .Boxed(body) => {
+            out.push_str("<mrow class=\"bkatex-boxed\">")
+            render_node(mut out, body.view(), display)
+            out.push_str("</mrow>")
+        },
+        .Underbrace { body, label } => {
+            if label is .Some(lbl) {
+                out.push_str("<munder><munder accentunder=\"true\">")
+                render_node(mut out, body.view(), display)
+                out.push_str("<mo stretchy=\"true\">⏟</mo></munder>")
+                render_node(mut out, lbl.view(), display)
+                out.push_str("</munder>")
+            } else {
+                out.push_str("<munder accentunder=\"true\">")
+                render_node(mut out, body.view(), display)
+                out.push_str("<mo stretchy=\"true\">⏟</mo></munder>")
+            }
+        },
+        .Matrix { kind, aligns, rows } => render_matrix(mut out, kind, aligns, rows, display),
+        .MathBin(body) => {
+            out.push_str("<mrow class=\"bkatex-bin\">")
+            render_node(mut out, body.view(), display)
+            out.push_str("</mrow>")
+        },
+    }
+}
+
+/// Render a parsed AST node into a MathML Core `<math>` element.
+pub fn render_mathml(node: Node, display: bool) -> str {
+    let out = std.bytes.Bytes.with_capacity(128)
+    let mode = if display { "block" } else { "inline" }
+    out.push_str("<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"$mode\">")
+    render_node(mut out, node, display)
+    out.push_str("</math>")
+    out.to_str() ?? ""
+}
