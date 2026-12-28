@@ -13,11 +13,15 @@ priv fn peek_kind(p: Parser) -> TokenKind {
     p.tokens[p.idx].kind
 }
 
-priv fn peek_text(p: Parser) -> str {
+priv fn peek_view(p: Parser) -> view str {
     if p.idx >= p.tokens.len() {
         return ""
     }
-    p.tokens[p.idx].text.clone()
+    token_text(p.src, p.tokens[p.idx])
+}
+
+priv fn peek_text(p: Parser) -> str {
+    peek_view(p).to_owned()
 }
 
 priv fn peek_start(p: Parser) -> u64 {
@@ -29,22 +33,15 @@ priv fn peek_start(p: Parser) -> u64 {
 
 priv fn advance(mut p: Parser) -> Token {
     if p.idx >= p.tokens.len() {
-        return Token { kind: .Eof, text: "", start: p.src.len(), end: p.src.len() }
+        return Token { kind: .Eof, start: p.src.len(), end: p.src.len() }
     }
     let idx = p.idx
     p.idx = idx + 1
-    Token {
-        kind: p.tokens[idx].kind,
-        text: p.tokens[idx].text.clone(),
-        start: p.tokens[idx].start,
-        end: p.tokens[idx].end,
-    }
+    p.tokens[idx]
 }
 
 priv fn skip_ws(mut p: Parser) {
-    while peek_kind(p) == .Whitespace {
-        p.idx += 1
-    }
+    // Whitespace is skipped during tokenization.
 }
 
 priv fn sync_to_offset(mut p: Parser, offset: u64) {
@@ -212,24 +209,19 @@ priv fn parse_arg(mut p: Parser) -> Node fails { Error } {
     // Single-digit argument (supports \frac12, \tfrac34, x^2, a_0)
     if k == .Number {
         let tok = advance(mut p)
-        if tok.text.len() > 1 {
-            let first: view str = tok.text[0..1]
-            let rest: view str = tok.text[1..tok.text.len()]
+        if tok.end - tok.start > 1 {
+            let first: view str = p.src[tok.start..tok.start + 1]
             let f = first.to_owned()
-            let r = rest.to_owned()
-            // Rewind and mutate token in place conceptually via splitting:
-            // store remainder by shifting idx back and updating current token text
             p.idx -= 1
             let idx = p.idx
             p.tokens[idx] = Token {
                 kind: .Number,
-                text: r,
                 start: tok.start + 1,
                 end: tok.end,
             }
             return .Number(f)
         }
-        return .Number(tok.text)
+        return .Number(token_text(p.src, tok).to_owned())
     }
     parse_primary(mut p)?
 }
@@ -289,7 +281,7 @@ priv fn parse_env(mut p: Parser) -> Node fails { Error } {
     loop {
         skip_ws(mut p)
         // Check for \hline at start of row
-        while peek_kind(p) == .Command && peek_text(p) == "hline" {
+        while peek_kind(p) == .Command && peek_view(p) == "hline" {
             p.idx += 1
             if rows.len() > 0 {
                 let last = rows.len() - 1
@@ -299,7 +291,7 @@ priv fn parse_env(mut p: Parser) -> Node fails { Error } {
         }
 
         let k = peek_kind(p)
-        if k == .Command && peek_text(p) == "end" {
+        if k == .Command && peek_view(p) == "end" {
             if cur_cells.len() > 0 || row_has_content {
                 rows.push(TableRow { cells: move cur_cells, hline_after: false })
             }
@@ -325,12 +317,12 @@ priv fn parse_env(mut p: Parser) -> Node fails { Error } {
         if sep == .Amp {
             p.idx += 1
             row_has_content = true
-        } else if sep == .Escape && peek_text(p) == "\\" {
+        } else if sep == .Escape && peek_view(p) == "\\" {
             p.idx += 1
             rows.push(TableRow { cells: move cur_cells, hline_after: false })
             cur_cells = []
             row_has_content = false
-        } else if sep == .Command && peek_text(p) == "end" {
+        } else if sep == .Command && peek_view(p) == "end" {
             // Next loop iteration closes the environment
         } else {
             fail make_error("unexpected token in environment '$env_name'", peek_start(p))
@@ -399,7 +391,7 @@ priv fn strip_operatorname_text(raw: str) -> str {
     out.to_str() ?? raw.clone()
 }
 
-priv fn parse_accent_cmd(cmd: str) -> Option<AccentKind> {
+priv fn parse_accent_cmd(cmd: view str) -> Option<AccentKind> {
     match cmd {
         "hat" => .Some(.Hat),
         "widehat" => .Some(.WideHat),
@@ -412,7 +404,7 @@ priv fn parse_accent_cmd(cmd: str) -> Option<AccentKind> {
     }
 }
 
-priv fn parse_font_cmd(cmd: str) -> Option<FontStyle> {
+priv fn parse_font_cmd(cmd: view str) -> Option<FontStyle> {
     match cmd {
         "mathrm" => .Some(.Roman),
         "mathbf" => .Some(.Bold),
@@ -422,7 +414,7 @@ priv fn parse_font_cmd(cmd: str) -> Option<FontStyle> {
     }
 }
 
-priv fn parse_space_cmd(cmd: str) -> Option<SpaceKind> {
+priv fn parse_space_cmd(cmd: view str) -> Option<SpaceKind> {
     match cmd {
         "quad" => .Some(.Quad),
         "qquad" => .Some(.QQuad),
@@ -430,7 +422,7 @@ priv fn parse_space_cmd(cmd: str) -> Option<SpaceKind> {
     }
 }
 
-priv fn parse_command(mut p: Parser, cmd: str, cmd_off: u64) -> Node fails { Error } {
+priv fn parse_command(mut p: Parser, cmd: view str, cmd_off: u64) -> Node fails { Error } {
     // Fractions
     if cmd == "frac" || cmd == "tfrac" || cmd == "dfrac" {
         let style: FracStyle = if cmd == "tfrac" { .Text } else if cmd == "dfrac" { .Display } else { .Default }
@@ -451,7 +443,7 @@ priv fn parse_command(mut p: Parser, cmd: str, cmd_off: u64) -> Node fails { Err
         let left_d = read_delim_token(mut p, "left")?
         let body = parse_seq(mut p, true, false, false, false)?
         skip_ws(mut p)
-        if !(peek_kind(p) == .Command && peek_text(p) == "right") {
+        if !(peek_kind(p) == .Command && peek_view(p) == "right") {
             fail make_error("missing \\right for \\left", cmd_off)
         }
         p.idx += 1
@@ -464,8 +456,9 @@ priv fn parse_command(mut p: Parser, cmd: str, cmd_off: u64) -> Node fails { Err
     }
     // Manual delimiter sizing
     if cmd == "big" || cmd == "Big" || cmd == "bigg" || cmd == "Bigg" {
-        let d = read_delim_token(mut p, cmd)?
-        return .SizedDelim { size: cmd.clone(), delim: map_delim(d) }
+        let cmd_owned = cmd.to_owned()
+        let d = read_delim_token(mut p, cmd_owned)?
+        return .SizedDelim { size: cmd_owned, delim: map_delim(d) }
     }
     // Raw text / operatorname commands
     if cmd == "text" {
@@ -523,7 +516,7 @@ priv fn parse_command(mut p: Parser, cmd: str, cmd_off: u64) -> Node fails { Err
     fail make_error("unknown command '\\$cmd'", cmd_off)
 }
 
-priv fn parse_escape(esc: str, off: u64) -> Node fails { Error } {
+priv fn parse_escape(esc: view str, off: u64) -> Node fails { Error } {
     match esc {
         "," => .Space(.Thin),
         ";" => .Space(.Medium),
@@ -580,19 +573,19 @@ priv fn parse_primary(mut p: Parser) -> Node fails { Error } {
         },
         .Command => {
             let tok = advance(mut p)
-            parse_command(mut p, tok.text, off)?
+            parse_command(mut p, token_text(p.src, tok), off)?
         },
         .Escape => {
             let tok = advance(mut p)
-            parse_escape(tok.text, off)?
+            parse_escape(token_text(p.src, tok), off)?
         },
         .Number => {
             let tok = advance(mut p)
-            .Number(tok.text)
+            .Number(token_text(p.src, tok).to_owned())
         },
         .Ident => {
             let tok = advance(mut p)
-            .Ident(tok.text)
+            .Ident(token_text(p.src, tok).to_owned())
         },
         .LParen => { p.idx += 1; .Op { text: "(", cls: .Open, limits: false } },
         .RParen => { p.idx += 1; .Op { text: ")", cls: .Close, limits: false } },
@@ -600,8 +593,9 @@ priv fn parse_primary(mut p: Parser) -> Node fails { Error } {
         .RBracket => { p.idx += 1; .Op { text: "]", cls: .Close, limits: false } },
         .Op => {
             let tok = advance(mut p)
-            let cls = op_class_for(tok.text)
-            .Op { text: tok.text, cls: cls, limits: false }
+            let t = token_text(p.src, tok).to_owned()
+            let cls = op_class_for(t)
+            .Op { text: move t, cls: cls, limits: false }
         },
         .Caret => fail make_error("unexpected '^' without base", off),
         .Underscore => fail make_error("unexpected '_' without base", off),
@@ -620,13 +614,13 @@ priv fn should_stop(p: Parser, stop_right: bool, stop_end: bool, stop_amp: bool,
     if stop_amp && k == .Amp {
         return true
     }
-    if stop_row && k == .Escape && peek_text(p) == "\\" {
+    if stop_row && k == .Escape && peek_view(p) == "\\" {
         return true
     }
-    if stop_right && k == .Command && peek_text(p) == "right" {
+    if stop_right && k == .Command && peek_view(p) == "right" {
         return true
     }
-    if stop_end && k == .Command && peek_text(p) == "end" {
+    if stop_end && k == .Command && peek_view(p) == "end" {
         return true
     }
     false
@@ -640,7 +634,7 @@ priv fn parse_seq(mut p: Parser, stop_right: bool, stop_end: bool, stop_amp: boo
             break
         }
         // Handle legacy \rm switch: applies Roman font to the rest of the current group.
-        if peek_kind(p) == .Command && peek_text(p) == "rm" {
+        if peek_kind(p) == .Command && peek_view(p) == "rm" {
             p.idx += 1
             let rest = parse_seq(mut p, stop_right, stop_end, stop_amp, stop_row)?
             items.push(.Font { style: .Roman, body: Box.new(move rest) })

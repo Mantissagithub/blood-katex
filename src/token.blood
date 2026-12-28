@@ -30,11 +30,18 @@ pub enum TokenKind {
     Eof
 }
 
+@derive(Copy, Eq)
 pub struct Token {
     pub kind: TokenKind
-    pub text: str
     pub start: u64
     pub end: u64
+}
+
+pub fn token_text(src: str, tok: Token) -> view str {
+    if tok.kind == .Command || tok.kind == .Escape {
+        return src[tok.start + 1..tok.end]
+    }
+    src[tok.start..tok.end]
 }
 
 pub struct Lexer {
@@ -58,28 +65,17 @@ priv fn is_ascii_space(b: u8) -> bool {
     b == 32 || b == 9 || b == 10 || b == 13
 }
 
-priv fn slice_owned(src: str, start: u64, end: u64) -> str {
-    let part: view str = src[start..end]
-    part.to_owned()
-}
-
 pub fn next_token(mut lex: Lexer) -> Token fails { Error } {
     let n = lex.src.len()
-    if lex.pos >= n {
-        return Token { kind: .Eof, text: "", start: n, end: n }
-    }
     let start = lex.pos
-    let b = lex.src.byte(start)
-
-    // Whitespace
-    if is_ascii_space(b) {
-        let p = start + 1
-        while p < n && is_ascii_space(lex.src.byte(p)) {
-            p += 1
-        }
-        lex.pos = p
-        return Token { kind: .Whitespace, text: " ", start: start, end: p }
+    while start < n && is_ascii_space(lex.src.byte(start)) {
+        start += 1
     }
+    if start >= n {
+        lex.pos = n
+        return Token { kind: .Eof, start: n, end: n }
+    }
+    let b = lex.src.byte(start)
 
     // Backslash: command (\alpha) or escaped symbol (\\, \{, \,, \ )
     if b == 92 {
@@ -93,22 +89,22 @@ pub fn next_token(mut lex: Lexer) -> Token fails { Error } {
                 p += 1
             }
             lex.pos = p
-            return Token { kind: .Command, text: slice_owned(lex.src, start + 1, p), start: start, end: p }
+            return Token { kind: .Command, start: start, end: p }
         }
         lex.pos = start + 2
-        return Token { kind: .Escape, text: slice_owned(lex.src, start + 1, start + 2), start: start, end: start + 2 }
+        return Token { kind: .Escape, start: start, end: start + 2 }
     }
 
     // Single-character structural tokens
-    if b == 123 { lex.pos = start + 1; return Token { kind: .LBrace, text: "{", start: start, end: start + 1 } }
-    if b == 125 { lex.pos = start + 1; return Token { kind: .RBrace, text: "}", start: start, end: start + 1 } }
-    if b == 91  { lex.pos = start + 1; return Token { kind: .LBracket, text: "[", start: start, end: start + 1 } }
-    if b == 93  { lex.pos = start + 1; return Token { kind: .RBracket, text: "]", start: start, end: start + 1 } }
-    if b == 40  { lex.pos = start + 1; return Token { kind: .LParen, text: "(", start: start, end: start + 1 } }
-    if b == 41  { lex.pos = start + 1; return Token { kind: .RParen, text: ")", start: start, end: start + 1 } }
-    if b == 94  { lex.pos = start + 1; return Token { kind: .Caret, text: "^", start: start, end: start + 1 } }
-    if b == 95  { lex.pos = start + 1; return Token { kind: .Underscore, text: "_", start: start, end: start + 1 } }
-    if b == 38  { lex.pos = start + 1; return Token { kind: .Amp, text: "&", start: start, end: start + 1 } }
+    if b == 123 { lex.pos = start + 1; return Token { kind: .LBrace, start: start, end: start + 1 } }
+    if b == 125 { lex.pos = start + 1; return Token { kind: .RBrace, start: start, end: start + 1 } }
+    if b == 91  { lex.pos = start + 1; return Token { kind: .LBracket, start: start, end: start + 1 } }
+    if b == 93  { lex.pos = start + 1; return Token { kind: .RBracket, start: start, end: start + 1 } }
+    if b == 40  { lex.pos = start + 1; return Token { kind: .LParen, start: start, end: start + 1 } }
+    if b == 41  { lex.pos = start + 1; return Token { kind: .RParen, start: start, end: start + 1 } }
+    if b == 94  { lex.pos = start + 1; return Token { kind: .Caret, start: start, end: start + 1 } }
+    if b == 95  { lex.pos = start + 1; return Token { kind: .Underscore, start: start, end: start + 1 } }
+    if b == 38  { lex.pos = start + 1; return Token { kind: .Amp, start: start, end: start + 1 } }
 
     // Numbers: integer or decimal (e.g. 0.95, 100)
     if is_ascii_digit(b) {
@@ -123,13 +119,13 @@ pub fn next_token(mut lex: Lexer) -> Token fails { Error } {
             }
         }
         lex.pos = p
-        return Token { kind: .Number, text: slice_owned(lex.src, start, p), start: start, end: p }
+        return Token { kind: .Number, start: start, end: p }
     }
 
     // Single ASCII letter identifiers (standard TeX math tokenization)
     if is_ascii_alpha(b) {
         lex.pos = start + 1
-        return Token { kind: .Ident, text: slice_owned(lex.src, start, start + 1), start: start, end: start + 1 }
+        return Token { kind: .Ident, start: start, end: start + 1 }
     }
 
     // Multi-byte UTF-8 or single ASCII operator/punctuation
@@ -140,17 +136,17 @@ pub fn next_token(mut lex: Lexer) -> Token fails { Error } {
         }
     }
     lex.pos = p
-    Token { kind: .Op, text: slice_owned(lex.src, start, p), start: start, end: p }
+    Token { kind: .Op, start: start, end: p }
 }
 
 /// Tokenize an entire LaTeX math string into a Vec<Token> ending with Eof.
 pub fn tokenize(src: str) -> Vec<Token> fails { Error } {
     let lex = lexer_new(src)
-    let out: Vec<Token> = []
+    let out: Vec<Token> = Vec.with_capacity(src.len() / 2 + 4)
     loop {
         let tok = next_token(mut lex)?
         let done = tok.kind == .Eof
-        out.push(move tok)
+        out.push(tok)
         if done {
             break
         }

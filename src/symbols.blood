@@ -16,7 +16,7 @@ priv fn sym_op(text: str, cls: OpClass, limits: bool) -> SymbolInfo {
 }
 
 /// Map a LaTeX command name (without leading backslash) to its Unicode symbol metadata.
-pub fn lookup_symbol(name: str) -> Option<SymbolInfo> {
+pub fn lookup_symbol(name: view str) -> Option<SymbolInfo> {
     match name {
         // Lowercase Greek
         "alpha" => .Some(sym_ident("α")),

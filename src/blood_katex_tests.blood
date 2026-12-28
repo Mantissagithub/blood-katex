@@ -1,17 +1,18 @@
 namespace blood_katex
 
 test "lexer tokenizes commands, escapes, numbers, and symbols" {
-    let toks = tokenize(r"\frac{a_1}{0.95} + \|x\| \\")?
+    let src = r"\frac{a_1}{0.95} + \|x\| \\"
+    let toks = tokenize(src)?
     assert toks[0].kind == .Command
-    assert toks[0].text == "frac"
+    assert token_text(src, toks[0]) == "frac"
     assert toks[1].kind == .LBrace
     assert toks[2].kind == .Ident
-    assert toks[2].text == "a"
+    assert token_text(src, toks[2]) == "a"
     assert toks[3].kind == .Underscore
     assert toks[4].kind == .Number
-    assert toks[4].text == "1"
+    assert token_text(src, toks[4]) == "1"
     assert toks[7].kind == .Number
-    assert toks[7].text == "0.95"
+    assert token_text(src, toks[7]) == "0.95"
     assert toks[toks.len() - 1].kind == .Eof
 }
 
