@@ -400,9 +400,9 @@ priv fn render_node(mut out: std.bytes.Bytes, node: Node, display: bool) {
     }
 }
 
-/// Render a parsed AST node into a MathML Core `<math>` element.
-pub fn render_mathml(node: Node, display: bool) -> str {
-    let out = std.bytes.Bytes.with_capacity(512)
+/// Render a parsed AST node into a MathML Core `<math>` element with a capacity hint.
+pub fn render_mathml_with_cap(node: Node, display: bool, cap: u64) -> str {
+    let out = std.bytes.Bytes.with_capacity(cap)
     if display {
         out.push_str("<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\">")
     } else {
@@ -410,5 +410,10 @@ pub fn render_mathml(node: Node, display: bool) -> str {
     }
     render_node(mut out, node, display)
     out.push_str("</math>")
-    out.to_str() ?? ""
+    out.into_str() ?? ""
+}
+
+/// Render a parsed AST node into a MathML Core `<math>` element.
+pub fn render_mathml(node: Node, display: bool) -> str {
+    render_mathml_with_cap(node, display, 512)
 }

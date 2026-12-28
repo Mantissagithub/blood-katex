@@ -3,7 +3,7 @@ namespace blood_katex
 /// Parse and render a LaTeX math expression to MathML Core.
 pub fn render(tex: str, display: bool) -> str fails { Error } {
     let ast = parse(tex)?
-    render_mathml(ast, display)
+    render_mathml_with_cap(ast, display, tex.len() * 6 + 96)
 }
 
 /// Parse and render an inline LaTeX math expression to MathML Core.
