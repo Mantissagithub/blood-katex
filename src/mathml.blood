@@ -2,6 +2,18 @@ namespace blood_katex
 
 priv fn push_xml_escaped(mut out: std.bytes.Bytes, s: str) {
     let n = s.len()
+    let has_special = false
+    for i in 0..n {
+        let b = s.byte(i)
+        if b == 38 || b == 60 || b == 62 {
+            has_special = true
+            break
+        }
+    }
+    if !has_special {
+        out.push_str(s)
+        return
+    }
     for i in 0..n {
         let b = s.byte(i)
         if b == 38 {
@@ -17,9 +29,25 @@ priv fn push_xml_escaped(mut out: std.bytes.Bytes, s: str) {
 }
 
 priv fn push_tag(mut out: std.bytes.Bytes, tag: str, content: str) {
-    out.push_str("<$tag>")
+    out.push_byte(60)
+    out.push_str(tag)
+    out.push_byte(62)
     push_xml_escaped(mut out, content)
-    out.push_str("</$tag>")
+    out.push_str("</")
+    out.push_str(tag)
+    out.push_byte(62)
+}
+
+priv fn push_open_tag(mut out: std.bytes.Bytes, tag: str) {
+    out.push_byte(60)
+    out.push_str(tag)
+    out.push_byte(62)
+}
+
+priv fn push_close_tag(mut out: std.bytes.Bytes, tag: str) {
+    out.push_str("</")
+    out.push_str(tag)
+    out.push_byte(62)
 }
 
 priv fn accent_char(kind: AccentKind) -> str {
@@ -133,7 +161,7 @@ priv fn render_styled_node(mut out: std.bytes.Bytes, node: Node, display: bool, 
             } else {
                 if use_limits { "mover" } else { "msup" }
             }
-            out.push_str("<$tag>")
+            push_open_tag(mut out, tag)
             render_styled_node(mut out, base.view(), display, style)
             if sub is .Some(s) {
                 render_node(mut out, s.view(), display)
@@ -141,7 +169,7 @@ priv fn render_styled_node(mut out: std.bytes.Bytes, node: Node, display: bool, 
             if sup is .Some(s) {
                 render_node(mut out, s.view(), display)
             }
-            out.push_str("</$tag>")
+            push_close_tag(mut out, tag)
         },
         _ => render_node(mut out, node, display),
     }
@@ -188,7 +216,9 @@ priv fn render_matrix(mut out: std.bytes.Bytes, kind: MatrixKind, aligns: Vec<Co
         for cell in row.cells {
             if kind == .Plain {
                 let cls = align_class(aligns, col)
-                out.push_str("<mtd$cls>")
+                out.push_str("<mtd")
+                out.push_str(cls)
+                out.push_byte(62)
             } else {
                 out.push_str("<mtd>")
             }
@@ -242,7 +272,9 @@ priv fn render_node(mut out: std.bytes.Bytes, node: Node, display: bool) {
         },
         .Space(kind) => {
             let w = space_width(kind)
-            out.push_str("<mspace width=\"$w\"/>")
+            out.push_str("<mspace width=\"")
+            out.push_str(w)
+            out.push_str("\"/>")
         },
         .Frac { num, den, style } => {
             if style == .Text {
@@ -283,7 +315,7 @@ priv fn render_node(mut out: std.bytes.Bytes, node: Node, display: bool) {
             } else {
                 if use_limits { "mover" } else { "msup" }
             }
-            out.push_str("<$tag>")
+            push_open_tag(mut out, tag)
             render_node(mut out, base.view(), display)
             if sub is .Some(s) {
                 render_node(mut out, s.view(), display)
@@ -291,7 +323,7 @@ priv fn render_node(mut out: std.bytes.Bytes, node: Node, display: bool) {
             if sup is .Some(s) {
                 render_node(mut out, s.view(), display)
             }
-            out.push_str("</$tag>")
+            push_close_tag(mut out, tag)
         },
         .Accent { kind, body } => {
             let acc = accent_char(kind)
@@ -325,7 +357,11 @@ priv fn render_node(mut out: std.bytes.Bytes, node: Node, display: bool) {
         .SizedDelim { size, delim } => {
             if delim.len() > 0 {
                 let h = size_height(size)
-                out.push_str("<mo symmetric=\"true\" minsize=\"$h\" maxsize=\"$h\">")
+                out.push_str("<mo symmetric=\"true\" minsize=\"")
+                out.push_str(h)
+                out.push_str("\" maxsize=\"")
+                out.push_str(h)
+                out.push_str("\">")
                 push_xml_escaped(mut out, delim)
                 out.push_str("</mo>")
             }
@@ -366,9 +402,12 @@ priv fn render_node(mut out: std.bytes.Bytes, node: Node, display: bool) {
 
 /// Render a parsed AST node into a MathML Core `<math>` element.
 pub fn render_mathml(node: Node, display: bool) -> str {
-    let out = std.bytes.Bytes.with_capacity(128)
-    let mode = if display { "block" } else { "inline" }
-    out.push_str("<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"$mode\">")
+    let out = std.bytes.Bytes.with_capacity(512)
+    if display {
+        out.push_str("<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"block\">")
+    } else {
+        out.push_str("<math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\">")
+    }
     render_node(mut out, node, display)
     out.push_str("</math>")
     out.to_str() ?? ""
