@@ -5,9 +5,12 @@
     <img alt="blood-katex logo" src="assets/logo.svg" width="72" height="72">
   </picture>
   <h1>blood-katex</h1>
+  <p>
+    <a href="https://www.npmjs.com/package/blood-katex"><img alt="npm" src="https://img.shields.io/npm/v/blood-katex?color=c81e1e&label=npm"></a>
+  </p>
 </div>
 
-A small, zero-dependency LaTeX-to-MathML Core renderer written in [Blood](https://github.com/anomalyco/blood) (`0.0.26`), with a standalone WebAssembly build (`136 KB`, `41 KB` gzipped) for JS and TypeScript.
+A small, zero-dependency LaTeX-to-MathML Core renderer written in [Blood](https://github.com/anomalyco/blood) (`0.0.26`), published on [npm](https://www.npmjs.com/package/blood-katex) as a standalone WebAssembly package (`136 KB`, `41 KB` gzipped) for JS and TypeScript.
 
 It parses LaTeX math into a backend-independent AST and emits valid MathML Core (`<math>`), paired with a small stylesheet in `assets/bkatex.css` for `\boxed`, alignment classes, and math font fallbacks.
 
@@ -25,7 +28,7 @@ let inline_html = blood_katex.render_inline(r"\mathbb{E}[R \mid s]")?
 let display_html = blood_katex.render_display(r"\frac{QK^\top}{\sqrt{d_k}}")?
 ```
 
-### JavaScript / TypeScript (WebAssembly)
+### JavaScript / TypeScript ([npm](https://www.npmjs.com/package/blood-katex), WebAssembly)
 
 ```bash
 npm install blood-katex
