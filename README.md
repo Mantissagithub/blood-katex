@@ -1,14 +1,13 @@
-<p align="left">
+<div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/logo.svg">
-    <img alt="blood-katex logo" src="assets/logo.svg" width="56" height="56">
+    <img alt="blood-katex logo" src="assets/logo.svg" width="72" height="72">
   </picture>
-</p>
+  <h1>blood-katex</h1>
+</div>
 
-# blood-katex
-
-A small, zero-dependency LaTeX-to-MathML Core renderer written in [Blood](https://blood-lang.org/) (`0.0.26`), with a standalone WebAssembly build (`136 KB`, `41 KB` gzipped) for JS and TypeScript.
+A small, zero-dependency LaTeX-to-MathML Core renderer written in [Blood](https://github.com/anomalyco/blood) (`0.0.26`), with a standalone WebAssembly build (`136 KB`, `41 KB` gzipped) for JS and TypeScript.
 
 It parses LaTeX math into a backend-independent AST and emits valid MathML Core (`<math>`), paired with a small stylesheet in `assets/bkatex.css` for `\boxed`, alignment classes, and math font fallbacks.
 

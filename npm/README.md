@@ -1,6 +1,6 @@
 # blood-katex
 
-A small, zero-dependency LaTeX-to-MathML Core renderer compiled from [Blood](https://blood-lang.org/) to standalone WebAssembly (`136 KB`, `41 KB` gzipped, zero imports).
+A small, zero-dependency LaTeX-to-MathML Core renderer compiled from [Blood](https://github.com/anomalyco/blood) to standalone WebAssembly (`136 KB`, `41 KB` gzipped, zero imports).
 
 ## Install
 
