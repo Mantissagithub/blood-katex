@@ -17,7 +17,8 @@ It parses LaTeX math into a backend-independent AST and emits valid MathML Core 
 ### Blood (`caps: []`, zero host permissions)
 
 ```bash
-blood pkg add github:Mantissagithub/blood-katex@v0.0.1
+blood pkg add github:Mantissagithub/blood-katex@v0.0.1 --name blood_katex
+blood pkg lock
 ```
 
 ```blood
