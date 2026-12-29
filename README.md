@@ -1,8 +1,16 @@
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo.svg">
+    <img alt="blood-katex logo" src="assets/logo.svg" width="56" height="56">
+  </picture>
+</p>
+
 # blood-katex
 
 A small, zero-dependency LaTeX-to-MathML Core renderer written in [Blood](https://blood-lang.org/) (`0.0.26`).
 
-It parses LaTeX math into a backend-independent AST and renders valid MathML Core (`<math>`), with a small stylesheet in `assets/bkatex.css` for `\boxed`, alignment classes, and math font fallbacks.
+It parses LaTeX math into a backend-independent AST and emits valid MathML Core (`<math>`), paired with a small stylesheet in `assets/bkatex.css` for `\boxed`, alignment classes, and math font fallbacks.
 
 ## Usage
 
@@ -31,7 +39,7 @@ blood test
 
 ## Supported LaTeX
 
-Covers 136 commands and 5 environments used across 215 technical MDX posts:
+Covers 136 commands and 5 environments:
 
 - Fractions and roots: `\frac`, `\tfrac`, `\dfrac`, `\sqrt`, `\sqrt[n]{...}`
 - Scripts and display limits: `_`, `^`, `\sum`, `\prod`, `\lim`, `\max`, `\min`, `\int`
@@ -43,21 +51,31 @@ Covers 136 commands and 5 environments used across 215 technical MDX posts:
 
 ## Benchmark
 
-Measured on 2,224 real LaTeX equations (1,685 display, 539 inline) extracted from a math-heavy MDX blog. KaTeX (`0.16.47`) was timed over 10 runs after warmup; `blood-katex` (`--release`, 367 KB binary) was timed over 100 in-process runs after warmup on the same Linux x86_64 machine.
+Measured on 100,000 real LaTeX equations extracted from the Hendrycks MATH dataset (`qwedsacf/competition_math`) that pass both `blood-katex` and KaTeX `0.16.47` (`throwOnError: true`). All runs used the same Linux x86_64 machine (Intel i7-14650HX). Warm numbers report median time after warmup (`15` iterations for `blood-katex`, `5` for KaTeX MathML, `3` for KaTeX HTML + MathML).
 
-| Renderer | Output | Median (2,224 eq) | Throughput | Output size |
+### Warm throughput (100,000 equations)
+
+| Renderer | Output | Median | Throughput | Output size |
 | --- | --- | ---: | ---: | ---: |
-| `blood-katex` (Blood 0.0.26) | MathML Core | 2.04 ms | 1,090,196 eq/s | 631 KB |
-| KaTeX (Bun 1.3.14) | MathML | 28.56 ms | 77,858 eq/s | 1,108 KB |
-| KaTeX (Node 22.20.0) | MathML | 40.14 ms | 55,409 eq/s | 1,108 KB |
-| KaTeX (Bun 1.3.14) | HTML + MathML | 115.40 ms | 19,272 eq/s | 6,203 KB |
-| KaTeX (Node 22.20.0) | HTML + MathML | 128.54 ms | 17,302 eq/s | 6,203 KB |
+| `blood-katex` (Blood 0.0.26) | MathML Core | 40.0 ms | 2,498,875 eq/s | 15.9 MB |
+| KaTeX (Bun 1.3.14) | MathML | 603.3 ms | 165,768 eq/s | 29.3 MB |
+| KaTeX (Node 22.20.0) | MathML | 729.8 ms | 137,028 eq/s | 29.3 MB |
+| KaTeX (Bun 1.3.14) | HTML + MathML | 2,275.5 ms | 43,947 eq/s | 132.7 MB |
+| KaTeX (Node 22.20.0) | HTML + MathML | 2,326.5 ms | 42,984 eq/s | 132.7 MB |
 
-`blood-katex` outputs MathML Core only, so the direct comparison is KaTeX's `output: "mathml"` mode (14x faster than Bun, 19.7x faster than Node). All 2,224 outputs pass XML validation with zero parse errors or leaked backslash commands.
+### Cold-start CLI and peak memory (100,000 equations)
+
+| Runner | Wall time | Peak RSS |
+| --- | ---: | ---: |
+| `blood-katex` (367 KB binary) | 0.04 s | 6.9 MB |
+| KaTeX MathML (Bun 1.3.14) | 0.71 s | 130.1 MB |
+| KaTeX MathML (Node 22.20.0) | 0.86 s | 89.0 MB |
+
+`blood-katex` outputs MathML Core only, so the direct comparison is KaTeX's `output: "mathml"` mode (15.1x faster than Bun, 18.2x faster than Node).
 
 ### Optimization history
 
-Each pass is a separate commit on `main`:
+Measured on 2,224 equations from an MDX technical blog across 100 warm passes, with each pass landed as a separate commit on `main`:
 
 1. Baseline (`cdba005`): 3.72 ms median (598k eq/s)
 2. Avoid tag string interpolation, add XML escape fast path, pre-size buffer (`8ab80b6`): 2.76 ms (807k eq/s)
