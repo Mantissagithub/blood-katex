@@ -2,6 +2,8 @@
 /blood-katex-*
 /corpus/
 /bench/
+/og-mockups/
+/logo-concepts/
 /.blood/
 /target/
 *.prof

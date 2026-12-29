@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-label="blood-katex turns the LaTeX source for a standard deviation into MathML Core; the line between paper and ink runs through the logo">
+  <defs>
+    <!-- the horizon follows the mark's own centre line: in at the foot (unit 56), up the stem (28), over the arch, out at the terminal (20) -->
+    <clipPath id="ink"><path d="M0 436H296A72 72 0 0 0 368 364V220A72 72 0 0 1 512 220H1280V640H0Z"/></clipPath>
+  </defs>
+
+  <rect width="1280" height="640" fill="#f2efe6"/>
+  <path transform="translate(200 100) scale(6)" fill="#111111" d="M24 20A16 16 0 0 1 56 20H48A8 8 0 0 0 32 20V44A16 16 0 0 1 16 60H8V52H16A8 8 0 0 0 24 44Z"/>
+  <path fill="#111111" d="M0 436H296A72 72 0 0 0 368 364V220A72 72 0 0 1 512 220H1280V640H0Z"/>
+  <g clip-path="url(#ink)">
+    <path transform="translate(200 100) scale(6)" fill="#f4f4f5" d="M24 20A16 16 0 0 1 56 20H48A8 8 0 0 0 32 20V44A16 16 0 0 1 16 60H8V52H16A8 8 0 0 0 24 44Z"/>
+  </g>
+  <path transform="translate(200 100) scale(6)" fill="#dc2626" d="M52 24C52 30 60 33 60 40A8 8 0 0 1 44 40C44 33 52 30 52 24Z"/>
+
+  <text x="60" y="97" font-family="Lexend" font-weight="600" font-size="56" letter-spacing="-1" fill="#111111">blood-katex</text>
+  <text x="582" y="97" font-family="Lexend" font-weight="400" font-size="24" fill="#111111">LaTeX to MathML Core, written in Blood</text>
+
+  <text x="584" y="190" font-family="IBM Plex Mono" font-weight="500" font-size="18" fill="#111111">\hat{\sigma} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(x_i-\mu)^2}</text>
+
+  <text x="64" y="284" font-family="IBM Plex Mono" font-weight="400" font-size="16" fill="#57534a">100,000 equations</text>
+  <g font-family="IBM Plex Mono" font-weight="500" font-size="26" fill="#111111">
+    <text x="64" y="320">40.0 ms</text>
+    <text x="64" y="354">2.50M eq/s</text>
+    <text x="64" y="388">367 KB</text>
+  </g>
+
+  <!-- the <munderover> that src/mathml.blood emits for this source, line-broken for reading -->
+  <g font-family="IBM Plex Mono" font-weight="400" font-size="16" fill="#a1a1aa">
+    <text x="64" y="496">&lt;munderover&gt;</text>
+    <text x="83.2" y="518">&lt;mo&gt;<tspan fill="#ffffff">∑</tspan>&lt;/mo&gt;</text>
+    <text x="83.2" y="540">&lt;mrow&gt;&lt;mi&gt;<tspan fill="#ffffff">i</tspan>&lt;/mi&gt;&lt;mo&gt;<tspan fill="#ffffff">=</tspan>&lt;/mo&gt;&lt;mn&gt;<tspan fill="#ffffff">1</tspan>&lt;/mn&gt;&lt;/mrow&gt;</text>
+    <text x="83.2" y="562">&lt;mi&gt;<tspan fill="#ffffff">n</tspan>&lt;/mi&gt;</text>
+    <text x="64" y="584">&lt;/munderover&gt;</text>
+  </g>
+
+  <!-- 67px on baseline 448, math axis 431; the radical is drawn because no allowed font has one this tall -->
+  <g fill="#f4f4f5" font-family="KaTeX_Main" font-size="67">
+    <text x="592" y="448" font-family="KaTeX_Math" font-style="italic">σ</text>
+    <text x="596.4" y="448">^</text>
+    <text x="651" y="448">=</text>
+    <path d="M726 451L741.5 438L758 503L787 338H1214V340.7H789.2L758.4 523H755L736 447.5L728 453.6Z"/>
+    <text x="800.2" y="402.6">1</text>
+    <rect x="796.8" y="429.9" width="40.2" height="2.7"/>
+    <text x="796.8" y="494" font-family="KaTeX_Math" font-style="italic">n</text>
+    <text x="856.2" y="448" font-family="KaTeX_Size2">∑</text>
+    <text x="890.5" y="371" font-family="KaTeX_Math" font-style="italic" font-size="46.9">n</text>
+    <text x="866.5" y="520.4" font-family="KaTeX_Math" font-style="italic" font-size="46.9">i</text>
+    <text x="882.7" y="520.4" font-size="46.9">=</text>
+    <text x="919.2" y="520.4" font-size="46.9">1</text>
+    <text x="953" y="448">(</text>
+    <text x="979.1" y="448" font-family="KaTeX_Math" font-style="italic">x</text>
+    <text x="1017.4" y="458" font-family="KaTeX_Math" font-style="italic" font-size="46.9">i</text>
+    <text x="1051.9" y="448">−</text>
+    <text x="1118.9" y="448" font-family="KaTeX_Math" font-style="italic">μ</text>
+    <text x="1159.3" y="448">)</text>
+    <text x="1185.4" y="424" font-size="46.9">2</text>
+  </g>
+</svg>
