@@ -74,15 +74,19 @@ Measured on 100,000 real LaTeX equations extracted from the Hendrycks MATH datas
 
 ### Warm throughput (100,000 equations)
 
-| Renderer | Output | Median | Throughput | Output size |
-| --- | --- | ---: | ---: | ---: |
-| `blood-katex` (Blood 0.0.26 native) | MathML Core | 40.0 ms | 2,498,875 eq/s | 15.9 MB |
-| `blood-katex` (Wasm, Bun 1.3.14) | MathML Core | 110.1 ms | 908,094 eq/s | 15.8 MB |
-| `blood-katex` (Wasm, Node 22.20.0) | MathML Core | 150.1 ms | 666,038 eq/s | 15.8 MB |
-| KaTeX (Bun 1.3.14) | MathML | 603.3 ms | 165,768 eq/s | 29.3 MB |
-| KaTeX (Node 22.20.0) | MathML | 729.8 ms | 137,028 eq/s | 29.3 MB |
-| KaTeX (Bun 1.3.14) | HTML + MathML | 2,275.5 ms | 43,947 eq/s | 132.7 MB |
-| KaTeX (Node 22.20.0) | HTML + MathML | 2,326.5 ms | 42,984 eq/s | 132.7 MB |
+| Renderer | Language / Runtime | Output | Pass / 100k | Median | Throughput | Output size |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| `blood-katex` (native) | Blood 0.0.26 | MathML Core | 100,000 | 40.0 ms | 2,498,875 eq/s | 15.9 MB |
+| `pulldown-latex` 0.6.3 | Rust (`--release`, reused Storage) | MathML Core | 99,990 (10 panics) | 74.1 ms | 1,349,775 eq/s | 14.4 MB |
+| `latex2mathml` 0.2 | Rust (`--release`) | MathML Core | 99,761 (239 errs) | 83.7 ms | 1,192,144 eq/s | 15.1 MB |
+| `blood-katex` (Wasm) | Wasm / Bun 1.3.14 | MathML Core | 100,000 | 110.1 ms | 908,094 eq/s | 15.8 MB |
+| `blood-katex` (Wasm) | Wasm / Node 22.20.0 | MathML Core | 100,000 | 150.1 ms | 666,038 eq/s | 15.8 MB |
+| `Temml` (latest) | JS / Bun 1.3.14 | MathML Core | 100,000 | 555.4 ms | 180,061 eq/s | 14.7 MB |
+| `KaTeX` 0.16.47 | JS / Bun 1.3.14 | MathML | 100,000 | 603.3 ms | 165,768 eq/s | 29.3 MB |
+| `Temml` (latest) | JS / Node 22.20.0 | MathML Core | 100,000 | 649.6 ms | 153,949 eq/s | 14.7 MB |
+| `KaTeX` 0.16.47 | JS / Node 22.20.0 | MathML | 100,000 | 729.8 ms | 137,028 eq/s | 29.3 MB |
+| `KaTeX` 0.16.47 | JS / Bun 1.3.14 | HTML + MathML | 100,000 | 2,275.5 ms | 43,947 eq/s | 132.7 MB |
+| `KaTeX` 0.16.47 | JS / Node 22.20.0 | HTML + MathML | 100,000 | 2,326.5 ms | 42,984 eq/s | 132.7 MB |
 
 ### Cold-start CLI and peak memory (100,000 equations)
 
@@ -92,7 +96,7 @@ Measured on 100,000 real LaTeX equations extracted from the Hendrycks MATH datas
 | KaTeX MathML (Bun 1.3.14) | 0.71 s | 130.1 MB |
 | KaTeX MathML (Node 22.20.0) | 0.86 s | 89.0 MB |
 
-`blood-katex` outputs MathML Core only, so the direct comparison is KaTeX's `output: "mathml"` mode (15.1x faster native / 5.5x faster Wasm in Bun; 18.2x faster native / 4.9x faster Wasm in Node).
+`blood-katex` implements a smaller command set (136 commands, 5 environments) than KaTeX, Temml, and `pulldown-latex`, and outputs MathML Core only. The 100,000-equation corpus is the subset of `qwedsacf/competition_math` valid in both `blood-katex` and KaTeX.
 
 ### Optimization history
 
