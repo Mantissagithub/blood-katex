@@ -1,0 +1,8 @@
+Package {
+    name: "blood_katex_cli"
+    version: "0.0.1"
+    entry: "blood_katex_cli.main"
+    deps: [
+        Dep { name: "blood_katex", source: .Path { path: ".." }, caps: [] }
+    ]
+}

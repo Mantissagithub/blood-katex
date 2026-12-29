@@ -1,0 +1,34 @@
+namespace blood_katex_wasm
+
+priv fn copy_str_to_buf(s: str, mut out: [u8]) -> u32 {
+    let n = if s.len() < out.len() { s.len() } else { out.len() }
+    for i in 0..n {
+        out[i] = s.byte(i)
+    }
+    n.to_u32()
+}
+
+/// Render LaTeX UTF-8 bytes `src` into `out`.
+/// Returns:
+///   0 = OK (`out_len` = bytes written to `out`)
+///   1 = BUFFER_TOO_SMALL (`out_len` = required byte length)
+///   2 = PARSE_ERROR (`out_len` = error message bytes written to `out`)
+///   3 = INVALID_UTF8
+@export("bkatex_render")
+pub fn bkatex_render(src: [u8], display: u32, mut out: [u8], mut out_len: u32) -> i32 {
+    let tex = std.bytes.to_str(src) catch { std.Malformed { .. } => {
+        out_len = 0
+        return 3
+    } }
+    let html = blood_katex.render(tex, display != 0) catch { blood_katex.Error { message, offset } => {
+        let msg = "offset $offset: $message"
+        out_len = copy_str_to_buf(msg, mut out)
+        return 2
+    } }
+    if html.len() > out.len() {
+        out_len = html.len().to_u32()
+        return 1
+    }
+    out_len = copy_str_to_buf(html, mut out)
+    0
+}

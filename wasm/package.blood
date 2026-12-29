@@ -1,0 +1,9 @@
+Package {
+    name: "blood_katex_wasm"
+    version: "0.0.1"
+    caps: []
+    ffi: Ffi { symbols: ["bkatex_render"] }
+    deps: [
+        Dep { name: "blood_katex", source: .Path { path: ".." }, caps: [] }
+    ]
+}

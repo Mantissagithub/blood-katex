@@ -2,13 +2,13 @@ namespace blood_katex
 
 priv fn push_xml_escaped(mut out: std.bytes.Bytes, s: str) {
     let n = s.len()
-    let has_special = false
-    for i in 0..n {
+    let has_special = for i in 0..n {
         let b = s.byte(i)
         if b == 38 || b == 60 || b == 62 {
-            has_special = true
-            break
+            break true
         }
+    } else {
+        false
     }
     if !has_special {
         out.push_str(s)
