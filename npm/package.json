@@ -1,0 +1,39 @@
+{
+  "name": "blood-katex",
+  "version": "0.0.1",
+  "description": "Minimal zero-dependency LaTeX-to-MathML Core renderer compiled from Blood to WebAssembly",
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs"
+    },
+    "./bkatex.css": "./bkatex.css",
+    "./blood_katex.wasm": "./blood_katex.wasm"
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "blood_katex.wasm",
+    "bkatex.css",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "katex",
+    "latex",
+    "mathml",
+    "math",
+    "wasm",
+    "webassembly",
+    "blood"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mantissagithub/blood-katex.git"
+  },
+  "homepage": "https://github.com/Mantissagithub/blood-katex#readme"
+}
